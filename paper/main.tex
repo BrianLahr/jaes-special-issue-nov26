@@ -1,0 +1,54 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,siunitx,hyperref}
+\graphicspath{{figures/}}
+\title{Causal Binaural Speech Separation for Head-Tracked Augmented Auditory Reality: Quality, Spatial Fidelity, and Latency}
+\author{Brian Lahr \and Jo\~ao Victor Colombari Carlet}
+\date{Working draft --- not submitted}
+\begin{document}
+\maketitle
+\begin{abstract}
+% TODO: Write only after experiment protocol, primary outcome, and results are frozen.
+This manuscript is a working outline. No experimental claim is made in this draft.
+\end{abstract}
+\section{Introduction}
+% TODO: Explain AAR and relation to the prior SOBRAC study; verify publication metadata.
+% TODO: State the precise contribution beyond a demonstration of separation.
+\section{System model and hypotheses}
+Let $e\in\{L,R\}$ denote the ear, $d_e[n]$ the direct acoustic signal,
+$\hat{s}_{j,e}[n]$ the estimated binaural image of source $j\in\{A,B\}$,
+$g_j(\theta_j)$ the orientation-dependent linear gain, and $D_j$ the
+end-to-end processing delay in samples. The listener signal is modeled as
+\begin{equation}
+ y_e[n]=d_e[n]+\sum_{j\in\{A,B\}}g_j(\theta_j)\hat{s}_{j,e}[n-D_j].
+\end{equation}
+% TODO: Define calibration of direct and headphone paths, gain in dB,
+% time origin, geometry, direct/processed counterfactual conditions.
+\section{Methods}
+\subsection{Datasets and partitioning}
+% TODO: Fix EARS/KEMAR speakers, scenes, HRIR/BRIR IDs, licenses, seed,
+% test independence; describe CEC2 separately.
+\subsection{Causal separation and baselines}
+% TODO: Describe AuxIVA, spatial masks, TCN, and CEC2 DS/MVDR/MWF.
+% State which methods use known geometry and how permutations are assigned.
+\subsection{Head tracking and attention}
+% TODO: Define quaternion frame, yaw mapping, Gaussian gain in dB,
+% sensor freshness, and nonstationary geometry assumptions.
+\subsection{Delay and implementation}
+% TODO: Algorithmic versus capture/driver/acoustic delay, loopback setup,
+% CPU/GPU hardware, p99 and deadline misses over continuous operation.
+\section{Evaluation protocol}
+% TODO: Prespecify scenes, paired estimands, SI-SDR/SIR, spatial cues,
+% intelligibility metric validity, bootstrap cluster, failed scenes.
+\section{Results}
+% TODO: Insert generated figures/tables only after results are verified.
+\section{Discussion and limitations}
+% TODO: OOD head movement, direct-path comb filtering, calibration,
+% energy and interaural link not implemented, residual B ambiguity.
+\section{Conclusion}
+% TODO: Tie claims narrowly to measured conditions.
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

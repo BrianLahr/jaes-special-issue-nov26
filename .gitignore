@@ -18,3 +18,5 @@ paper/*.out
 paper/*.bbl
 paper/*.blg
 paper/*.pdf
+.local_jobs/
+telegram.json

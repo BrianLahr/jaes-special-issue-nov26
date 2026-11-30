@@ -30,6 +30,7 @@ Esses números são **observações preliminares**, não comparações publicáv
 | `docs/` | Plano experimental e registro do que a evidência sustenta |
 | `cec2_benchmark/` | Snapshot do pacote JAES original, documentação e testes |
 | `notebooks/` | Pilotos EARS/KEMAR e CEC2, mantidos com seus nomes originais |
+| `infra/` | Fila de jobs para RTX 3060, notificações Telegram e guia Windows/Tailscale/VS Code |
 | `results/` | Modelo de registro; resultados brutos não entram automaticamente no Git |
 
 ## Caminho para um artigo defensável
@@ -53,3 +54,7 @@ python -m jaes_sep.benchmark --cec2-root "F:\Brian\Datasets\CEC2" --diagnose
 ```
 
 Os READMEs herdados usam o antigo nome `jaes_causal_separation/`; execute a partir de `cec2_benchmark/`. O proprietário criou este repositório público sob licença MIT; conferir os termos de cada dataset, SOFA, áudio, checkpoint e eventual código externo antes de redistribuir. O projeto de João `yaw-walk-with-me` é referenciado, não incorporado. Para colaborar, use branches e PRs com descrição da evidência, causalidade, latência e testes; veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## RTX 3060 compartilhada
+
+A [infraestrutura de pesquisa](infra/README.md) documenta SSH privado via Tailscale, VS Code Remote-SSH, fila FIFO local de um processo por GPU, logs/manifests por job, bot Telegram de saída e publicação seletiva de CSV/PNG/PT. Instalar serviços, configurar contas, liberar acesso à rede do laboratório e inserir o token são etapas locais; o código sozinho não instala nem conecta a RTX.

@@ -1,0 +1,37 @@
+ATUALIZACAO 11/11/2026 (v3): descoberto sufixo real _mix_CH1.wav (e nao _mixed_CH1.wav). Leitura compatível com ambos.
+
+CEC2 — 3 separadores espaciais causais — versao corrigida 11/11/2026
+
+O ERRO ANTERIOR FOI NO SCRIPT, NA ORDEM DAS PASTAS:
+  Antes: clarity_data/scenes/dev (incorreto)
+  Agora: clarity_CEC2_data/clarity_data/dev/scenes (CEC2 oficial)
+
+ATIVAR AMBIENTE / TESTAR:
+  cd "F:\Brian\Documentos\Mestrado\mestrado-eesc\jaes_causal_separation"
+  ..\.venv\Scripts\Activate.ps1
+  python -m pip install -r requirements.txt
+  python -m pytest -q
+
+VERIFICAR ROOT SEM PROCESSAR AUDIO:
+  python -m jaes_sep.cli --cec2-root "F:\Brian\Datasets\CEC2" --diagnose
+
+PILOTO REAL (5 cenas, pares 2ch/6ch):
+  python -m jaes_sep.benchmark --cec2-root "F:\Brian\Datasets\CEC2" --out outputs_jaes_benchmark\pilot --n-scenes 5 --channels 2,6 --seconds 0 --audio-scenes 2 --bootstrap 500
+
+LOTE REAL (120 cenas, pares 2ch/6ch):
+  python -m jaes_sep.benchmark --cec2-root "F:\Brian\Datasets\CEC2" --out outputs_jaes_benchmark\main --n-scenes 120 --seed 2026 --channels 2,6 --seconds 0 --audio-scenes 3 --bootstrap 2000
+
+NOTEBOOK NOVO:
+  notebooks\02_CEC2_benchmark_estatistico_causal.ipynb
+
+DOCUMENTACAO:
+  README_BENCHMARK_V2.md
+
+NOTAS:
+- Os arquivos WAV reais nao estao no ZIP. Os exemplos reais sao gerados na sua maquina.
+- Causalidade verificada por testes em que perturbacoes FUTURAS nao mudam saidas anteriores.
+- D_total=N amostras (11.61 ms com N=512 e fs=44100); hop=128 (2.90ms).
+- Runtime individual por metodo. RTF offline nao e garantia de hard real-time.
+- Calibracao inicial de interferencia isolada e hipotese a ser auditada, nao garantia CEC2.
+- B e residual de A; nao e um segundo separador independente.
+- Cenas artificiais do zip sao APENAS testes funcionais, nao evidencias do CEC2.

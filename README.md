@@ -52,4 +52,4 @@ python -m pytest -q
 python -m jaes_sep.benchmark --cec2-root "F:\Brian\Datasets\CEC2" --diagnose
 ```
 
-Os READMEs herdados usam o antigo nome `jaes_causal_separation/`; execute a partir de `cec2_benchmark/`. Não copie datasets, SOFA, áudios e checkpoints sem verificar termos de uso. O projeto de João `yaw-walk-with-me` é referenciado, não incorporado. Para colaborar, use branches e PRs com descrição da evidência, causalidade, latência e testes; veja [CONTRIBUTING.md](CONTRIBUTING.md).
+Os READMEs herdados usam o antigo nome `jaes_causal_separation/`; execute a partir de `cec2_benchmark/`. O proprietário criou este repositório público sob licença MIT; conferir os termos de cada dataset, SOFA, áudio, checkpoint e eventual código externo antes de redistribuir. O projeto de João `yaw-walk-with-me` é referenciado, não incorporado. Para colaborar, use branches e PRs com descrição da evidência, causalidade, latência e testes; veja [CONTRIBUTING.md](CONTRIBUTING.md).

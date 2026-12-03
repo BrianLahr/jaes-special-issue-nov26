@@ -1,5 +1,7 @@
 # Plano experimental para decisão conjunta
 
+> Registro histórico deste snapshot. Para o experimento conjunto acordado, o [plano atual em `tiresias_aar_benchmark/codex/jaes-work`](https://github.com/joaocolombari/tiresias_aar_benchmark/blob/codex/jaes-work/docs/jaes/RESEARCH_PLAN.md) define cenas, oráculos, atenção, métricas e critérios de comparação. Este arquivo documenta hipóteses e pilotos anteriores; divergências exigem revisão antes de qualquer lote JAES.
+
 ## Questão e desfechos
 
 **Hipótese de trabalho:** qualidade de separação isolada não prevê necessariamente o ganho do AAR quando erro espacial e atraso da via processada interagem com o caminho direto. Reportar qualidade de separação e efeito final no sistema como desfechos separados. Fixar variável primária e condições antes do lote principal.

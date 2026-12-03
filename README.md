@@ -1,14 +1,20 @@
 # JAES · Separação causal e realidade auditiva aumentada binaural
 
-Repositório de trabalho de **Brian Lahr e João Victor Colombari Carlet** para desenvolver um artigo que estenda *Augmented Auditory Reality for Noise Reduction in Hearing Aids* (SOBRAC 2026). Reúne código, protocolos, experimentos, resultados rastreáveis e o manuscrito em LaTeX. A ordem de autoria e a publicação dos dados serão acordadas entre os pesquisadores.
+Repositório de trabalho de **Brian Lahr e João Victor Colombari Carlet** para separadores, pilotos e um rascunho do artigo que estende *Augmented Auditory Reality for Noise Reduction in Hearing Aids* (SOBRAC 2026). O pipeline comum de cenas, oráculos, atenção e métricas finais pertence ao branch conjunto `codex/jaes-work` de [tiresias_aar_benchmark](https://github.com/joaocolombari/tiresias_aar_benchmark/tree/codex/jaes-work). A ordem de autoria e a publicação dos dados serão acordadas entre os pesquisadores.
 
 > **Estado em 30/11/2026:** pesquisa em desenvolvimento. Não há benchmark completo em coorte independente, execução embarcada no Tiresias, demonstração de deadline contínuo ou evidência de benefício perceptual. Veja [o plano](docs/EXPERIMENTAL_PLAN.md) e [o registro de evidências](docs/EVIDENCE.md).
+
+## Estado da integração em 03/12/2026
+
+- `cec2_benchmark/` é um snapshot **idêntico por árvore Git** a `jaes_causal_separation/` no branch `cec2/restart-audit-quantization` do mestrado. Mantido para proveniência, não como segunda fonte de código ativo. O seu objeto B residual não atende ao contrato de duas estimativas independentes.
+- Os notebooks EARS mais recentes (`EARS_KEMAR_mask_AuxIVA_benchmark_JAES_v2.ipynb` e `EARS_KEMAR_separator_only_mask_AuxIVA_TCN_v1.ipynb`) e saídas exploratórias estão no branch `research/cec2-pilot-audit-2026-11-24` de `mestrado-eesc`; ainda **não** foram importados aqui. A migração deve registrar commit, hash e revisão do contrato A/B.
+- O branch conjunto do João contém [RESEARCH_PLAN.md](https://github.com/joaocolombari/tiresias_aar_benchmark/blob/codex/jaes-work/docs/jaes/RESEARCH_PLAN.md) e fixa este repo como submódulo em um commit anterior. O pipeline JAES integrado ainda não está implementado no branch; não rotular pilotos legados como avaliação integrada.
 
 ## Pergunta científica
 
 Em AAR binaural com vozes concorrentes, como os erros de separação, a distorção espacial e a latência relativa afetam a atenção à fonte desejada? A análise deve distinguir a mistura acústica direta da via processada e medir sua superposição com o atraso físico, sem compensar a latência para melhorar artificialmente o resultado.
 
-Para ouvido $e\in\{L,R\}$, um modelo de escuta é $y_e[n]=d_e[n]+\sum_{j\in\{A,B\}}g_j(\theta_j)\hat s_{j,e}[n-D_j]$. Aqui $d_e$ é o caminho direto, $\hat s_{j,e}$ é a imagem binaural estimada, $g_j$ é a atenção dependente da orientação e $D_j$ inclui captura, DSP e reprodução. Os ganhos gaussianos do demonstrador são definidos em dB; orientação da cabeça não condiciona automaticamente a TCN treinada em geometria fixa.
+Para ouvido $e\in\{L,R\}$, o modelo acordado é $y_e[n]=d_e[n]+\sum_{j\in\{A,B\}}(g_j[n]-1)\hat s_{j,e}[n-D_j]$, com $d_e=x_{A,e}+x_{B,e}$. Aqui $g_j$ é o ganho **linear em amplitude**, calculado a partir da curva gaussiana em dB, e $D_j$ é o atraso nativo da estimativa. Em $g_A=g_B=1$, a saída é exatamente a cena direta; a expressão anterior duplicava as fontes no ganho unitário. O atraso permanece na comparação fim a fim; orientação da cabeça não condiciona automaticamente a TCN treinada em geometria fixa.
 
 ## Material e resultados preliminares
 

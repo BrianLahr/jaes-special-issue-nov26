@@ -1,0 +1,11 @@
+{
+  "started_utc": "2026-12-07T17:33:46.681677+00:00",
+  "ended_utc": "2026-12-07T17:46:41.375725+00:00",
+  "wall_seconds": 774.6938706999936,
+  "mbstoi_calls": 180,
+  "mbstoi_seconds_total": 772.7238409998827,
+  "mbstoi_seconds_mean": 4.292910227777126,
+  "mbstoi_seconds_p95": 4.43295337499876,
+  "max_seconds": 1150,
+  "reuse_points": 36
+}

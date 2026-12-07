@@ -30,3 +30,17 @@ Os notebooks importados contêm zero células de saída salvas; indicadores acim
 | STOI e LSD concordam qualitativamente: `ORACLE-D` abaixo de `UNPROC`; LSD cresce com o atraso | `runs/diagnostic-001/tables/complementary.csv`, `target_echo_sweep.csv` | `pystoi` local; LSD é diagnóstico, não métrica perceptual validada |
 
 Não executar a campanha definitiva com a linha do tempo atual. A região promissora (≤≈5,8 ms) exige hop/frame menores que o piso de 512 amostras da pipeline; é mudança de projeto a testar em piloto dedicado, não ajuste de análise.
+
+
+## Extensão ganho × atraso de 07/12/2026 (`runs/diagnostic-002/`)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| O efeito não é monotônico em λ: em D≥2 ms, λ=0,5 é negativo (até −0,043 a 2 ms) e λ=1 é positivo até ~4 ms | `runs/diagnostic-002/tables/grid_summary.csv`; figura 1 | 6 cenas de 60°; λ é escala diagnóstica, não nível de reprodução |
+| Em λ=1 oficial, a última condição consistente nas 3 díades é D=3,9909 ms (176 amostras); cruzamento ≈5,5–6 ms | `grid_summary.csv`; figura 3 | Sem IC; unidade é a díade |
+| Em D=17,415 ms todas as intensidades são negativas (−0,064 a −0,145) | `grid_summary.csv` | O atraso longo não é recuperável por escala de ganho |
+| O mínimo espectral do filtro do alvo em D=768 é 0,081 (λ=0,5), 0,459 (λ=0,25), 1,162 (λ=1), 2,243 (λ=1,5) e 3,324 (λ=2) | `figures/fig5_spectral`; `manifest.json` | Em λ≥1 não há cancelamento absoluto; a perda é comb/relativa |
+| Haveria margem líquida positiva só até ~4 ms após ~0,03 de erro de estimador | `ANALYSIS.md`; `gated.csv` de `diagnostic-001` | Estimador conservador; separadores reais não foram executados |
+| Alinhar só a referência infla o MBSTOI em +0,14…+0,20; alinhar referência e saída é inerte | `runs/diagnostic-002/tables/alignment.csv`; figura 4 | Diagnóstico otimista; resultados oficiais sem shift são primários |
+| Não há clipping: pico máximo −9,8 dBFS e fração ≥1,0 nula em todas as células | `grid.csv`; figura 6 | Condições offline, não níveis seguros de reprodução |
+| FFT/hop 256/128 (D=8,707 ms) cai na região negativa; 128/64 (4,354 ms) e 64/32 (2,177 ms) são os candidatos a testar | `ANALYSIS.md` | Não presumir que funcionarão; resolução espectral cai muito |

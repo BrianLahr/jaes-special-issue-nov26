@@ -1,0 +1,54 @@
+{
+  "case_id": "p090-p091_-060",
+  "dyad_index": 1,
+  "separation_deg": 60,
+  "side": -1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "scale": 1.0,
+  "delay_samples": 768,
+  "official_Q": 0.6161930682438791,
+  "energy_lag_samples": 768,
+  "energy_lag_Q": 0.8188923292136163,
+  "optimistic_lag_samples": 768,
+  "optimistic_Q": 0.8188923292136163,
+  "lags": [
+    {
+      "lag_samples": 0,
+      "Q_ref_shift": 0.6161930682438791,
+      "Q_both_shift": 0.6161930682438791
+    },
+    {
+      "lag_samples": 88,
+      "Q_ref_shift": 0.6443634857610818,
+      "Q_both_shift": 0.6151500883479478
+    },
+    {
+      "lag_samples": 176,
+      "Q_ref_shift": 0.6706356827916558,
+      "Q_both_shift": 0.6099923868266304
+    },
+    {
+      "lag_samples": 256,
+      "Q_ref_shift": 0.6937175287878486,
+      "Q_both_shift": 0.6097203442639447
+    },
+    {
+      "lag_samples": 353,
+      "Q_ref_shift": 0.7156598362632156,
+      "Q_both_shift": 0.6112446140289474
+    },
+    {
+      "lag_samples": 512,
+      "Q_ref_shift": 0.7622218644405407,
+      "Q_both_shift": 0.6173430668675747
+    },
+    {
+      "lag_samples": 768,
+      "Q_ref_shift": 0.8188923292136163,
+      "Q_both_shift": 0.6101735845831456
+    }
+  ]
+}

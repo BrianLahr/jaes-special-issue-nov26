@@ -26,3 +26,12 @@ Para migração com história por caminho, usar `git filter-repo` ou `git subtre
 - Job GpuQueue **#30** (`brian-jaes-causal-diag2`): 15:46:00 → 15:55:42 UTC, **580,5 s**, 130 chamadas MBSTOI (média 4,45 s, p95 4,61 s), exit 0. A varredura não foi estendida às 18 cenas (extrapolação 441 s vs margem 319 s).
 - Métrica oficial inalterada: `clarity.evaluator.mbstoi` 0.9.0 (`mbstoi.py` `b78439d9…a9fe`, `mbstoi_utils.py` `de19b280…6b644`). Paridade exata (erro 0) em cinco condições na cena `p090-p091_+060`.
 - Saídas em `runs/diagnostic-001/` (JSON/CSV/figuras); áudio, EARS, KEMAR e SOFA permanecem fora do Git, na RTX, com hashes em `runs/validation-002/audio_sha256.json`.
+
+
+## Extensão ganho × atraso de 07/12/2026
+
+- Código: `aar_pilot/diagnose_gain.py`, `aar_pilot/plot_gain_delay.py`, helpers em `aar_pilot/diagnostics.py` (`compose_scaled`, `levels`, `best_energy_lag`), testes em `tests/test_diagnostics.py`. Revisão `3bf1551`.
+- Job GpuQueue **#31** (`brian-jaes-gain-delay`): 17:33:45 → 17:46:41 UTC, **774,7 s**, 180 chamadas MBSTOI (média 4,293 s, p95 4,433 s), exit 0. Teto de 1150 s. Reuso de 36 pontos `λ=1` de `diagnostic-001`.
+- Sincronização RTX por bundle Git verificado + SCP e worktree destacado por SHA (`3bf1551`); o checkout colaborativo `tiresias_aar_benchmark@0cdbfaf` não foi alterado.
+- Métrica oficial inalterada: `clarity.evaluator.mbstoi` 0.9.0. Nenhum separador reexecutado; nenhum áudio commitado.
+- Saídas em `runs/diagnostic-002/` (JSON/CSV/figuras); áudio e dados permanecem na RTX.

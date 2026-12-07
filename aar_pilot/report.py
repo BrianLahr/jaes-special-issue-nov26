@@ -101,7 +101,7 @@ def identity(rows: pd.DataFrame, output: Path) -> None:
                 ax.bar(x, count/n*100, width=6, color=color, alpha=.7,
                        label=label if angle == ANGLES[0] else None)
                 ax.text(x, count/n*100+2, f"{count}/{n}", ha="center", fontsize=7)
-            values = group.first_available_ms.dropna()/1000
+            values = pd.to_numeric(group.first_available_ms, errors="coerce").dropna()/1000
             c.scatter([x]*len(values), values, color=color, s=18, alpha=.55)
             if covered < n:
                 c.scatter(x, 2.48, marker="x", color=color, s=40)
@@ -152,8 +152,10 @@ def main() -> None:
     rows, missing = case_rows(args.run, args.dyads)
     if rows.empty:
         raise ValueError("no complete paired case to report")
-    group = rows.groupby(["method", "degrees", "dyad"], as_index=False)
-    dyads = group[list(KEYS)].mean().merge(group.size().rename(columns={"size": "paired_sides"}))
+    sizes = (rows.groupby(["method", "degrees", "dyad"]).size()
+             .rename("paired_sides").reset_index())
+    dyads = (rows.groupby(["method", "degrees", "dyad"], as_index=False)[list(KEYS)]
+             .mean().merge(sizes, on=["method", "degrees", "dyad"]))
     means = dyads.groupby(["method", "degrees"], as_index=False)[list(KEYS)].mean()
     correct = rows[rows.identity_correct.eq(True)].groupby("case_id").size()
     conditional = rows[rows.case_id.isin(correct[correct == 2].index)]

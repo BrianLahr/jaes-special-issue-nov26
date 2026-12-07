@@ -10,6 +10,7 @@ for variable in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
 import argparse
 import csv
 import json
+import shutil
 import subprocess
 import sys
 import traceback
@@ -169,6 +170,16 @@ def checked_audio(path: Path, digest: str) -> np.ndarray:
     return waveform
 
 
+def copy_verified(source: Path, destination: Path, digest: str) -> str:
+    """Reuse an archived WAV byte for byte; re-encoding changes header bytes only."""
+    if checksum(source) != digest:
+        raise ValueError(f"archived WAV changed: {source}")
+    shutil.copyfile(source, destination)
+    if checksum(destination) != digest:
+        raise ValueError(f"copied WAV changed: {destination}")
+    return digest
+
+
 def recover_case(cache: Path, case: dict) -> tuple:
     case_id = case["case_id"]
     prior = read(cache / "records" / f"{case_id}.json")
@@ -231,18 +242,19 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
                   for label in ("A", "B")]
         directions = [row["azimuth_deg"] for row in case["head_relative_sources"]]
         a, b, direct = render_pair(*speech, *(hrirs[az] for az in directions))
-    input_hash = save_audio(out / "mixture.wav", direct)
+    cached = None if prior is None else args.cache / "scenes" / case["case_id"]
+    input_hash = (save_audio(out / "mixture.wav", direct) if cached is None else
+                  copy_verified(cached / "mixture.wav", out / "mixture.wav", prior["input_sha256"]))
     write(out / "scene.json", case | dict(mixture_sha256=input_hash))
     if prior is None:
         estimates = {method: infer_scene(out, case, hrirs, spatial, method) for method in KINDS}
-    else:
-        if input_hash != prior["input_sha256"]:
-            raise ValueError("re-rendered mixture differs from the cached capture")
     estimates = {name: with_compute_slot(result) for name, result in estimates.items()}
-    references = {"source_A": save_audio(out / "source_A.wav", a),
-                  "source_B": save_audio(out / "source_B.wav", b)}
-    if prior is not None and references != prior["references_sha256"]:
-        raise ValueError("re-saved references differ from the cached capture")
+    references = ({f"source_{label}": save_audio(out / f"source_{label}.wav", source)
+                   for label, source in (("A", a), ("B", b))} if cached is None else
+                  {f"source_{label}": copy_verified(cached / f"source_{label}.wav",
+                                                    out / f"source_{label}.wav",
+                                                    prior["references_sha256"][f"source_{label}"])
+                   for label in ("A", "B")})
     d = {method: est.delay_samples for method, est in estimates.items()}
     if any(value != CONFIG.delay_samples + CONFIG.hop + CONFIG.hop for value in d.values()):
         raise ValueError("delivery delay does not match declared schedule")
@@ -252,15 +264,17 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
     gains = tuple(case["gains"])
     clean = np.stack((a, b), axis=1)
     oracle0 = reinforce(direct, clean, gains)
-    audio_hashes = dict(UNPROC=input_hash, ORACLE0=save_audio(out / "ORACLE0.wav", oracle0))
-    if prior is None:
+    if cached is None:
+        oracle0_hash = save_audio(out / "ORACLE0.wav", oracle0)
         scores = dict(UNPROC=score(a, direct), ORACLE0=score(a, oracle0))
     else:
-        prior_oracle = checked_audio(args.cache/"scenes"/case["case_id"]/"ORACLE0.wav",
-                                    prior["audio_sha256"]["ORACLE0"])
+        prior_oracle = checked_audio(cached / "ORACLE0.wav", prior["audio_sha256"]["ORACLE0"])
         if not np.array_equal(oracle0, prior_oracle):
             raise ValueError("zero-delay conditions changed; cannot reuse MBSTOI")
+        oracle0_hash = copy_verified(cached / "ORACLE0.wav", out / "ORACLE0.wav",
+                                     prior["audio_sha256"]["ORACLE0"])
         scores = {name: prior["scores"][name] for name in ("UNPROC", "ORACLE0")}
+    audio_hashes = dict(UNPROC=input_hash, ORACLE0=oracle0_hash)
     for delay in sorted(set(d.values())):
         name = f"ORACLE_D_{delay}"
         y = reinforce(direct, delayed(clean, delay), gains)

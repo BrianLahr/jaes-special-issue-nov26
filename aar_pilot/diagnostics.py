@@ -62,6 +62,56 @@ def gate_from_blocks(blocks: list[dict], n_samples: int) -> np.ndarray:
     return gate
 
 
+def compose_scaled(direct: np.ndarray, source_a: np.ndarray, source_b: np.ndarray,
+                   gains: tuple[float, float], delay: int,
+                   scale: float) -> np.ndarray:
+    """Scaled reinforcement: direct + scale * [(gA-1) sA_D + (gB-1) sB_D].
+
+    ``scale=1`` is the official oracle composition; ``scale=0`` is the direct
+    mixture. Relative gains between sources are preserved.
+    """
+    if scale < 0:
+        raise ValueError("scale must be non-negative")
+    return (direct + scale * ((gains[0] - 1.0) * shift(source_a, delay)
+                              + (gains[1] - 1.0) * shift(source_b, delay)))
+
+
+def levels(signal: np.ndarray) -> dict:
+    """Peak/RMS levels and full-scale clipping risk for a stereo waveform."""
+    signal = np.asarray(signal, dtype=float)
+    peak = float(np.max(np.abs(signal)))
+    rms = float(np.sqrt(np.mean(signal ** 2)))
+    return {
+        "peak": peak,
+        "rms": rms,
+        "peak_dbfs": float(20.0 * np.log10(peak + EPS)),
+        "rms_dbfs": float(20.0 * np.log10(rms + EPS)),
+        "fraction_abs_ge_1": float(np.mean(np.abs(signal) >= 1.0)),
+        "fraction_abs_ge_0_999": float(np.mean(np.abs(signal) >= 0.999)),
+    }
+
+
+def best_energy_lag(reference: np.ndarray, output: np.ndarray,
+                    max_lag: int) -> int:
+    """Lag k in [0, max_lag] maximizing sum_n ref[n] * out[n+k] (energy-based).
+
+    This is a deterministic alignment criterion that does not consult MBSTOI.
+    """
+    reference = np.asarray(reference, dtype=float)
+    output = np.asarray(output, dtype=float)
+    ref = np.mean(reference, axis=1)
+    out = np.mean(output, axis=1)
+    ref = ref - ref.mean()
+    out = out - out.mean()
+    n = len(ref)
+    size = 1 << int(np.ceil(np.log2(2 * n)))
+    spectrum = np.fft.rfft(ref, size) * np.conj(np.fft.rfft(out, size))
+    correlation = np.fft.irfft(spectrum, size)
+    lags = np.arange(0, max_lag + 1)
+    values = correlation[(-lags) % size]
+    return int(lags[np.argmax(values)])
+
+
 def gated_oracle(direct: np.ndarray, source_a: np.ndarray, source_b: np.ndarray,
                  gains: tuple[float, float], delay: int,
                  gate: np.ndarray) -> np.ndarray:

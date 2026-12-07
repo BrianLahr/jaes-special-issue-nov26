@@ -88,6 +88,41 @@ def test_spectral_distance_self_is_zero_and_scale_is_absolute():
     assert scale_distance["mean_db"] == pytest.approx(20.0 * np.log10(2.0), abs=1e-6)
 
 
+def test_compose_scaled_endpoints_and_relative_gains():
+    rng = np.random.default_rng(11)
+    a = rng.normal(size=(64, 2))
+    b = rng.normal(size=(64, 2))
+    direct = a + b
+    gains = (3.0, 1.05)
+    np.testing.assert_allclose(
+        diag.compose_scaled(direct, a, b, gains, 7, 0.0), direct, atol=0, rtol=0)
+    np.testing.assert_allclose(
+        diag.compose_scaled(direct, a, b, gains, 7, 1.0),
+        diag.oracle(direct, a, b, gains, 7), atol=1e-12, rtol=1e-12)
+    scaled = diag.compose_scaled(direct, a, b, gains, 7, 0.5)
+    expected = (direct + 0.5 * ((gains[0] - 1) * diag.shift(a, 7)
+                                + (gains[1] - 1) * diag.shift(b, 7)))
+    np.testing.assert_allclose(scaled, expected, atol=0, rtol=0)
+
+
+def test_levels_report_peak_rms_and_clipping():
+    t = np.arange(4410) / 44100.0
+    tone = np.stack([0.5 * np.sin(2 * np.pi * 440 * t)] * 2, axis=1)
+    info = diag.levels(tone)
+    assert info["peak"] == pytest.approx(0.5, abs=1e-3)
+    assert info["rms"] == pytest.approx(0.5 / np.sqrt(2), abs=1e-3)
+    assert info["fraction_abs_ge_1"] == 0.0
+    hot = 3.0 * tone
+    assert diag.levels(hot)["fraction_abs_ge_1"] > 0.5
+
+
+def test_best_energy_lag_recovers_known_delay():
+    rng = np.random.default_rng(12)
+    x = rng.normal(size=(4096, 2))
+    for delay in (0, 5, 37, 300):
+        assert diag.best_energy_lag(x, diag.shift(x, delay), max_lag=400) == delay
+
+
 def test_power_spectrum_shape_and_band_means():
     rng = np.random.default_rng(10)
     spectrum, frequencies = diag.power_spectrum(

@@ -66,7 +66,7 @@ def save(fig, output: Path, stem: str) -> None:
 
 
 def by_angle(frame: pd.DataFrame, output: Path, n: int) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.7), layout="constrained", sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.7), layout="constrained")
     titles = ("B · benefício efetivo", "Lᵈ · efeito do atraso", "Lʳ · diferença residual")
     for ax, key, title in zip(axes, KEYS, titles):
         for method, offset in zip(METHODS, (-3, 3)):
@@ -77,10 +77,10 @@ def by_angle(frame: pd.DataFrame, output: Path, n: int) -> None:
             mean = chunk.groupby("degrees")[key].mean()
             ax.plot(mean.index+offset, mean, marker="D", ms=5, lw=1, color=COLORS[method],
                     label=LABELS[method])
-        ax.set(title=title, xlabel="Separação angular (°)", xticks=ANGLES)
+        ax.set(title=title, xlabel="Separação angular (°)", xticks=ANGLES,
+               ylabel="Diferença de MBSTOI")
         ax.axhline(0, color=".35", lw=.75)
         ax.grid(axis="y", alpha=.2)
-    axes[0].set_ylabel("Diferença de MBSTOI")
     axes[-1].legend(loc="best", fontsize=8)
     fig.suptitle(f"AAR com caminho direto sem atraso · {n} cenas válidas por método")
     save(fig, output, "fig1_contrastes")

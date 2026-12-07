@@ -1,0 +1,19 @@
+[GpuQueue] job=27 start=2026-12-07T14:59:07+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796
+Traceback (most recent call last):
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796\aar_pilot\run.py", line 381, in cli
+    result = run_case(args, frozen, case, hrirs, spatial,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796\aar_pilot\run.py", line 240, in run_case
+    raise ValueError("re-rendered mixture differs from the cached capture")
+ValueError: re-rendered mixture differs from the cached capture
+Traceback (most recent call last):
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796\aar_pilot\run.py", line 410, in <module>
+    cli(options)
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796\aar_pilot\run.py", line 381, in cli
+    result = run_case(args, frozen, case, hrirs, spatial,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\8164a29eddc9db11af7dd10d07a21f33376b4796\aar_pilot\run.py", line 240, in run_case
+    raise ValueError("re-rendered mixture differs from the cached capture")
+ValueError: re-rendered mixture differs from the cached capture
+Pilot job did not finish: Command '['D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe', 'D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\8164a29eddc9db11af7dd10d07a21f33376b4796\\aar_pilot\\run.py', '--stage', 'retime', '--dyads', '3', '--cache', 'D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\validation-001', '--manifest-sha256', '642fb55bb9a1644c6e992c8d803af0dc5450706a75c0508b7d4b0c2a0930612a', '--timeout', '700', '--parent', 'D:\\brian\\Python\\jaes\\tiresias_aar_benchmark', '--ears', 'F:\\EARS', '--sofa', 'F:\\MMHR-HRIR\\KEMAR_s.sofa', '--source-manifest', 'D:\\brian\\Python\\jaes\\runs\\ears-scenes-v2\\scenes.json', '--geometry', 'D:\\brian\\Python\\jaes\\runs\\kemar-geometry-v2\\protocol.json', '--output', 'D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\validation-002']' returned non-zero exit status 1.
+[GpuQueue] end=2026-12-07T14:59:17+00:00 exit=1

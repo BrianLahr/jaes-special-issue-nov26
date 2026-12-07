@@ -8,3 +8,12 @@
 - O [HeadTrack do portfolio](https://github.com/BrianLahr/my-portfolio/tree/main/headtrack) integra checkpoint, HRIR, áudio pré-gravado e orientação do telefone. Está fora deste snapshot por ser outra aplicação e possuir histórico/implantação próprios. Integração futura requer benchmark de latência e qualidade separado.
 
 Para migração com história por caminho, usar `git filter-repo` ou `git subtree split` com verificação de LFS em vez de afirmar que esta cópia preserva `git blame`. Esta consolidação registra explicitamente o commit original e mantém arquivos de fonte, mas um novo repositório iniciado com um commit de importação terá história local nova.
+
+## Execução causal de 07/12/2026
+
+- Branch local `exp/jaes-causal-aar-validation`; inferência em `8541b93` (`8541b9323ef9fbfe58e5920ff59439d1ebdda5ef`), a partir de `main@f1433eb` e do contrato `tiresias_aar_benchmark@0cdbfaf` (submódulo `6bb2034`).
+- Motores recuperados por SCP de `D:\brian\Python\jaes\tiresias_aar_benchmark\scripts\` na RTX, sem alterar o checkout colaborativo. `jaes_causal_separators.py` mantém SHA-256 `53FE89D1…F0878`, igual ao `implementation_sha256` do `result.json`; `jaes_separator_preflight.py` mantém `39553DD9…538F`; `jaes_render_validation.py` mantém `5DBA97CA…1E72`.
+- Entradas: `ears-scenes-v2/scenes.json` (`973ba322…97d`), `kemar-geometry-v2/protocol.json` (`233f0155…4b84`), tabela de geometria (`5F2E5CE6…C7C4`), `KEMAR_s.sofa` (`aa9cf943…6cd`).
+- Manifestos: `validation-001` = `642fb55b…612A` (captura de estimativas); `validation-002` = `a03c5785…98c3` (composição causal principal). Nenhum áudio ou dado de entrada foi commitado; hashes em `runs/validation-002/audio_sha256.json`.
+- Jobs GpuQueue #25 (célula), #26 (grade), #28 (retiming); #27 preservado como falha de checagem de proveniência. Metadados em `runs/validation-002/logs/jobs.json`.
+- Revisões posteriores usam bundle Git verificado + SCP e worktree destacado por SHA na RTX; o checkout colaborativo e o ponteiro de submódulo não são modificados.

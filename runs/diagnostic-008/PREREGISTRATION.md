@@ -90,6 +90,20 @@ Escrito e publicado **antes** de qualquer treino ou escore (07/12/2026). Hiperpa
 - Um smoke curto na fila mede o custo por passo e por época e valida o ambiente (`D:\brian\Python\.venv`, torch 2.14.1+cu126): 40 passos em tamanho real, 1 época, 16 cenas de validação, mais `infer` e `score` sobre esse checkpoint. Os números do smoke são de pipeline, não resultados.
 - **Treino:** ≤ 6 h por variante, em sequência (RAW e depois SPATIAL), disparado pelo Brian com um único `.cmd`. Logo depois, na mesma fila: `infer` (~1 min) e `score` (216 chamadas de MBSTOI, ~2 min) de cada rede.
 
+## Emenda 1 (07/12/2026, depois do smoke e antes de qualquer treino real)
+
+Só eficiência do carregamento, sem mudança de dados, modelo, perda ou otimização. Motivo: o perfil na RTX (job #69) mediu:
+
+- Passo de GPU isolado: 0,46 s (RAW) e 0,53 s (SPATIAL), com pico de 6,4 e 7,0 GB.
+- Partida dos workers do DataLoader no Windows: 44 a 62 s por loader. O código antigo criava dois loaders por época (treino e validação).
+- Leitura fria do EARS em F: (48 GB de fala de treino): 0,82 s por lote com 6 workers. Com cache quente e 10 workers: 0,12 s.
+
+Mudanças:
+
+1. Um único loader de treino persistente para o run inteiro. A época e continua vendo exatamente as cenas [e·1000·8, (e+1)·1000·8) do amostrador determinístico, inclusive depois de uma retomada.
+2. As 256 cenas da validação interna são renderizadas uma vez e ficam na memória.
+3. 12 workers (antes 6) e prefetch 4. A partida dos loaders conta no orçamento de 6 h.
+
 ## Limites
 
 - Anecoico, uma HRTF (KEMAR) e o alvo sempre à frente, como no protocolo.

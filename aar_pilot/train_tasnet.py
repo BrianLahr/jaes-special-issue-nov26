@@ -96,12 +96,23 @@ def train(args) -> None:
         state = ckpt["state"]
         print(f"resumed at epoch {state['epoch']} after {state['elapsed_s']/3600:.2f} h", flush=True)
     (args.output / "config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
+    started = time.perf_counter() - state["elapsed_s"]  # loader start-up counts against the budget
     loader_args = dict(batch_size=args.batch, num_workers=args.workers, worker_init_fn=worker_init,
-                       pin_memory=device.type == "cuda", persistent_workers=False)
-    val_loader = torch.utils.data.DataLoader(Scenes(val_sampler, 0, args.val_examples),
-                                             shuffle=False, **loader_args)
+                       pin_memory=device.type == "cuda", shuffle=False)
+    if args.workers > 0:
+        loader_args["prefetch_factor"] = 4
+    # Internal validation: the same fixed scenes every epoch, rendered once and kept in memory
+    # (spawning DataLoader workers on Windows costs ~45-60 s per loader).
+    val_set = list(torch.utils.data.DataLoader(Scenes(val_sampler, 0, args.val_examples), **loader_args))
+    # Training: ONE persistent loader over the whole remaining run. Epoch e still sees scenes
+    # [e*steps*batch, (e+1)*steps*batch) of the deterministic sampler, exactly as before.
+    epochs_left = (args.max_epochs - state["epoch"]) if args.max_epochs else 100_000
+    first = state["epoch"] * args.steps_per_epoch * args.batch
+    train_loader = torch.utils.data.DataLoader(
+        Scenes(train_sampler, first, max(epochs_left, 1) * args.steps_per_epoch * args.batch),
+        persistent_workers=args.workers > 0, **loader_args)
+    batches = iter(train_loader)
     budget = args.max_hours * 3600 - args.margin_s
-    started = time.perf_counter() - state["elapsed_s"]
     new_log = not log_path.exists()
     with log_path.open("a", newline="") as stream:
         log = csv.writer(stream)
@@ -110,12 +121,10 @@ def train(args) -> None:
         stop = None
         while stop is None:
             epoch = state["epoch"]
-            first = epoch * args.steps_per_epoch * args.batch
-            loader = torch.utils.data.DataLoader(Scenes(train_sampler, first, args.steps_per_epoch * args.batch),
-                                                 shuffle=False, **loader_args)
             model.train()
             losses, t0 = [], time.perf_counter()
-            for mixture, target in loader:
+            for _ in range(args.steps_per_epoch):
+                mixture, target = next(batches)
                 if time.perf_counter() - started > budget:
                     stop = "time budget"
                     break
@@ -139,7 +148,7 @@ def train(args) -> None:
             model.eval()
             with torch.no_grad(), torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
                 val = float(np.mean([float(delivered_loss(model, m.to(device), t.to(device)))
-                                     for m, t in val_loader]))
+                                     for m, t in val_set]))
             sched.step(val)
             state["epoch"] = epoch + 1
             state["elapsed_s"] = time.perf_counter() - started
@@ -163,6 +172,7 @@ def train(args) -> None:
                 stop = "early stopping"
             elif args.max_epochs and state["epoch"] >= args.max_epochs:
                 stop = "max epochs"
+    del batches, train_loader  # shut the persistent workers down before writing the summary
     summary = dict(stop=stop, state=state, config=config,
                    best_sha256=checksum(best_path) if best_path.exists() else None)
     (args.output / "train_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
@@ -185,7 +195,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--val-examples", type=int, default=256)
     p.add_argument("--patience", type=int, default=10)
     p.add_argument("--max-epochs", type=int, default=0)
-    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--workers", type=int, default=12)
     p.add_argument("--smoke", action="store_true", help="tiny model for pipeline tests only")
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--no-amp", action="store_true")

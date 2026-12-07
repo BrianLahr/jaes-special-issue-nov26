@@ -26,7 +26,7 @@ Este diretório contém a execução principal do piloto aprovado: comparar más
 
 ## Resultado principal
 
-`B = Q(PROC) − Q(UNPROC)`, `L_delay = Q(ORACLE0) − Q(ORACLE_D)`, `L_residual = Q(ORACLE_D) − Q(PROC)`. `Q` é MBSTOI no intervalo completo da fonte A, com o direto sem atraso. O fechamento `B + L_delay + L_residual = Q(ORACLE0) − Q(UNPROC)` foi verificado por cena em ambos os métodos; erro máximo observado: **0**.
+`B = Q(PROC) − Q(UNPROC)`, `L_delay = Q(ORACLE0) − Q(ORACLE_D)`, `L_residual = Q(ORACLE_D) − Q(PROC)`. `Q` é MBSTOI no intervalo completo da fonte A, com o direto sem atraso. O fechamento `B + L_delay + L_residual = Q(ORACLE0) − Q(UNPROC)` foi verificado por cena em ambos os métodos; erro máximo observado: **0**. Os dois métodos tiveram atraso de 768 amostras e linha do tempo idêntica em todas as cenas; por isso o `ORACLE_D_768` é compartilhado, conforme a regra que só permite compartilhar oráculos atrasados com atrasos e linhas do tempo provados idênticos.
 
 Médias por separação (3 díades × 2 lados = 6 cenas por ponto):
 
@@ -49,6 +49,17 @@ Resumo por método (18 cenas):
 Médias absolutas: `UNPROC` 0,733; `ORACLE0` 0,876; `ORACLE_D` 0,612; AuxIVA 0,623; máscara 0,582. `ORACLE0 − UNPROC = +0,143`; `ORACLE_D − UNPROC = −0,1205`.
 
 **Leitura:** com o direto sem atraso, o próprio oráculo atrasado fica abaixo da mistura não processada. Nenhum dos dois separadores supera `UNPROC` em nenhuma das 36 comparações método–cena. O termo dominante é `L_delay` (0,221 … 0,296), não a qualidade de separação. AuxIVA fica próxima do teto do oráculo atrasado (`L_residual ≈ 0`); a máscara fica um pouco abaixo desse teto.
+
+### Sensibilidade ao hop de cálculo (dados já congelados)
+
+A captura `validation-001` usou a mesma composição causal, mas sem reservar o hop de cálculo: atraso de **512 amostras = 11,610 ms**. Ela não é o resultado principal e não foi reexecutada; serve para verificar se o sinal depende do hop reservado.
+
+| Atraso de entrega | B AuxIVA | B máscara | L_delay | ORACLE_D − UNPROC | B > 0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 512 (sem hop de cálculo) | −0,075 | −0,105 | 0,203 | −0,060 | 0/36 |
+| 768 (principal) | −0,110 | −0,151 | 0,264 | −0,121 | 0/36 |
+
+O sinal negativo e a ordem entre métodos se mantêm. O hop reservado amplia a penalidade, mas não a cria: **mesmo o piso de 512 amostras já fica abaixo do não processado**. Portanto, apenas eliminar o hop de cálculo não resolve; é preciso reduzir o atraso algorítmico ou mudar o alinhamento/composição. Artefatos em `sensitivity-512/`.
 
 ## Diagnóstico da separação (alinhada, não é o desfecho principal)
 
@@ -73,7 +84,7 @@ Esse contraste não é resultado principal e não deve ser misturado à tabela c
 
 ## O que foi medido e o que permanece hipótese
 
-**Medido neste piloto:** atraso de entrega de 768 amostras; 0 overruns no prazo de 5,805 ms; B negativo em 36/36 comparações; L_delay ≈ 0,264; identidade AuxIVA 18/18; separação alinhada positiva; reversão de sinal no controle alinhado de uma cena.
+**Medido neste piloto:** atraso de entrega de 768 amostras; 0 overruns no prazo de 5,805 ms; B negativo em 36/36 comparações; L_delay ≈ 0,264; B também negativo no piso de 512 amostras (0/36, L_delay ≈ 0,203); identidade AuxIVA 18/18; separação alinhada positiva; reversão de sinal no controle alinhado de uma cena.
 
 **Hipótese, não testada aqui:** que reduzir o atraso, alinhar o direto ou mudar a composição aditiva recupere o benefício; que o padrão se mantenha em mais díades, outras separações, cabeça móvel, sala reverberante ou escuta real; que MBSTOI preveja benefício perceptual. O piloto não estima ICs populacionais, não faz testes de significância e não trata as 18 cenas como independentes.
 
@@ -91,7 +102,7 @@ Esse contraste não é resultado principal e não deve ser misturado à tabela c
 
 Não executar a campanha definitiva com esta composição e esta linha do tempo como estão. O efeito medido é grande e de sinal contrário: o atraso relativo de 17,4 ms consome o ganho de separação e coloca o sistema abaixo do não processado. Antes de dimensionar a campanha, é necessário decidir explicitamente uma das rotas:
 
-1. **Reduzir o atraso efetivo** (FFT/hop menores ou sobreposição de cálculo) e repetir este piloto; é uma mudança de projeto, não um ajuste de análise.
+1. **Reduzir o atraso algorítmico** (FFT/hop menores), não apenas sobrepor o cálculo: o piso de 512 amostras já produziu B negativo em 36/36. Repetir este piloto após a mudança; é mudança de projeto, não ajuste de análise.
 2. **Alinhar o caminho direto** à estimativa (composição legada) e assumir que o AAR deixa de ser "direto sem atraso"; exige aprovação metodológica conjunta.
 3. **Mudar a composição** para não somar uma cópia atrasada coerente ao direto sem atraso; também é mudança de contrato.
 4. **Assumir o efeito causal negativo como desfecho científico** e dimensionar a campanha para quantificar `L_delay` e a diferença entre métodos, incluindo o controle alinhado como diagnóstico.

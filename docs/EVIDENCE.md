@@ -44,3 +44,23 @@ Não executar a campanha definitiva com a linha do tempo atual. A região promis
 | Alinhar só a referência infla o MBSTOI em +0,14…+0,20; alinhar referência e saída é inerte | `runs/diagnostic-002/tables/alignment.csv`; figura 4 | Diagnóstico otimista; resultados oficiais sem shift são primários |
 | Não há clipping: pico máximo −9,8 dBFS e fração ≥1,0 nula em todas as células | `grid.csv`; figura 6 | Condições offline, não níveis seguros de reprodução |
 | FFT/hop 256/128 (D=8,707 ms) cai na região negativa; 128/64 (4,354 ms) e 64/32 (2,177 ms) são os candidatos a testar | `ANALYSIS.md` | Não presumir que funcionarão; resolução espectral cai muito |
+
+## Piloto de baixa latência 128/64 de 07/12/2026 (`runs/validation-lowlat-128/`)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| Com FFT/hop 128/64, D=192 amostras (4,354 ms), L_delay cai de 0,263 para 0,085 | `runs/validation-lowlat-128/comparacao_validation-002.csv` | 18 cenas; mesmo contrato causal |
+| B sobe ~+0,10, mas não fica positivo na média: AuxIVA −0,010 (6/18 > 0, todas a 20°) e máscara −0,031 (0/18) | `resumo_cenas.csv`, `resumo_diades.csv` | Parte do ganho é devolvida: L_res sobe ~0,07–0,09 com a FFT curta |
+| O fallback de 33,4% da AuxIVA é por desenho (calibração de 2 s em cenas de 6 s) | `records/*.json` (`first_available_ms` = 2002,7) | Não é efeito do 128 |
+| Uma troca de identidade da AuxIVA (`p094-p095_-060`, B = −0,124) | `records/p094-p095_-060.json` (margem −12,2 dB) | Em 512/256 eram 18/18 corretas |
+| Overruns em Python/Windows: máscara 42 e AuxIVA 156 de 74 520 blocos; p99 ≤ 1,62 ms contra prazo de 1,45 ms | `records/*.json` | Cronometragem de software, não hardware |
+
+## λ × separadores reais de 07/12/2026 (`runs/diagnostic-003/`, pré-registrado)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| λ=1 reproduz bit a bit todos os escores congelados (144/144), e os fechamentos dão erro 0 | `D*/reuse_checks.json`, `tables/closure.json` | Controle C1 |
+| O MBSTOI é invariante a nível (ΔQ = 0 para c·y, c ∈ {0,5; 2}), logo λ ≡ atenuar o caminho direto por 1/λ | `tables/level_control.csv` | Controle C2, 3 cenas |
+| Em D=4,354 ms, a máscara passa de −0,031 (0/18) em λ=1 a +0,006 (13/18) em λ=2 e +0,016 (18/18, 3 díades) em λ=3; só reforço dá +0,026 (18/18) | `tables/summary_by_lambda.csv`, `reinforcement_only.csv`; figura 1 | λ ≥ 2 excede a política de +10 dB; condição offline |
+| A AuxIVA fica em platô ≈0 em D=192 (−0,010 … −0,000); metade de L_res é L_gate (0,47 em λ=1), e a cena com troca de identidade piora com λ (até −0,301) | `tables/decomposition.csv`, `contrasts_by_case.csv` | Gate de calibração e identidade limitam; λ não resolve |
+| Em D=17,415 ms nenhum λ ∈ [0,5; 4] torna oráculo ou separadores positivos; os separadores pioram com λ | `summary_by_lambda.csv` | Inclui sensibilidade do MBSTOI à latência pura: oráculo só reforço −0,069 |

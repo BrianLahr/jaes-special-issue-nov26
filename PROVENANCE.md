@@ -35,3 +35,15 @@ Para migração com história por caminho, usar `git filter-repo` ou `git subtre
 - Sincronização RTX por bundle Git verificado + SCP e worktree destacado por SHA (`3bf1551`); o checkout colaborativo `tiresias_aar_benchmark@0cdbfaf` não foi alterado.
 - Métrica oficial inalterada: `clarity.evaluator.mbstoi` 0.9.0. Nenhum separador reexecutado; nenhum áudio commitado.
 - Saídas em `runs/diagnostic-002/` (JSON/CSV/figuras); áudio e dados permanecem na RTX.
+
+## Piloto de baixa latência 128/64 de 07/12/2026
+
+- Código `3c00e54` (FFT/hop parametrizados, constantes reescaladas no tempo, templates de HRTF por DTFT amostrada), testes com paridade oficial aprovados. Worktree por SHA na RTX via bundle Git verificado (SHA256) relativo a `3bf1551`.
+- Jobs GpuQueue **#32** (célula, 65,7 s) e **#33** (grade, 754,6 s), exit 0. Manifesto `de3d7abc…7fee`. Metadados em `runs/validation-lowlat-128/logs/jobs.json`.
+- Saídas em `runs/validation-lowlat-128/` (records, tabelas, figuras); `timeline.json` (~2 MB cada) e WAVs permanecem na RTX.
+
+## λ × separadores reais (diagnostic-003) de 07/12/2026
+
+- Pré-registro commitado antes dos escores (`4663ca1`). Código `aar_pilot/diagnose_lambda_real.py` e testes `tests/test_lambda_real.py` (`0f046aa`); relatório `aar_pilot/report_lambda_real.py`.
+- Jobs GpuQueue **#34** (D=192, 600 chamadas, 351 s) e **#37** (D=768, 486 chamadas, 289 s), exit 0, 12 processos de CPU. **#35/#36** falharam por erro de caminho na submissão (`--diag001`), sem gerar saída.
+- Métrica oficial inalterada (`clarity.evaluator.mbstoi`, pyclarity no `mbstoi-venv`). Nenhum separador reexecutado e nenhum áudio commitado. As entradas foram verificadas por SHA256 contra os records.

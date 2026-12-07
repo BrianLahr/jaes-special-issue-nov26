@@ -25,8 +25,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
-from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, IVA_PARAMETERS, KINDS,
-                                 MARGIN_DB, MASK_PARAMETERS, Separation, infer_scene, with_compute_slot)
+from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, KINDS, MARGIN_DB, Separation,
+                                 infer_scene, make_config, sampled_hrir_templates,
+                                 scaled_parameters, with_compute_slot)
 from jaes_kemar_60deg_sweep import horizontal_hrirs, matched_direction
 from jaes_oracle_pilot import SOFA_RATE, checksum
 from jaes_render_validation import checked_json, load_scaled, render_pair
@@ -247,8 +248,12 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
                   copy_verified(cached / "mixture.wav", out / "mixture.wav", prior["input_sha256"]))
     write(out / "scene.json", case | dict(mixture_sha256=input_hash))
     if prior is None:
-        estimates = {method: infer_scene(out, case, hrirs, spatial, method) for method in KINDS}
-    estimates = {name: with_compute_slot(result) for name, result in estimates.items()}
+        estimates = {method: infer_scene(out, case, hrirs, spatial, method, CONFIG) for method in KINDS}
+    estimates = {name: with_compute_slot(result, CONFIG, drop_late=args.deadline_policy == "drop")
+                 for name, result in estimates.items()}
+    directions = [row["azimuth_deg"] for row in case["head_relative_sources"]]
+    _, template_policy = sampled_hrir_templates(*(hrirs[az] for az in directions), CONFIG.n_fft)
+    mask_parameters, iva_parameters = scaled_parameters(CONFIG)
     references = ({f"source_{label}": save_audio(out / f"source_{label}.wav", source)
                    for label, source in (("A", a), ("B", b))} if cached is None else
                   {f"source_{label}": copy_verified(cached / f"source_{label}.wav",
@@ -313,8 +318,9 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
             delivery="compute after block collection; play at next hop on the direct clock",
             auxiliary_input=("same-scene measured head-relative HRIRs for masking" if method == "MASK"
                              else "mixture for continued demixing; same-scene HRIRs label the components"),
-            configuration=(MASK_PARAMETERS | dict(unreliable_relative_magnitude=0.005) if method=="MASK"
-                           else IVA_PARAMETERS | dict(identity_margin_db=MARGIN_DB)),
+            configuration=(mask_parameters | dict(unreliable_relative_magnitude=0.005) if method=="MASK"
+                           else iva_parameters | dict(identity_margin_db=MARGIN_DB)),
+            template_policy=template_policy, deadline_policy=args.deadline_policy,
             initialization=("fixed template order, first nonnegative nominal WOLA block" if method == "MASK"
                             else f"single decision after {CALIBRATION_SECONDS}s rounded up to a hop; "
                                  "no retry, fixed labels thereafter; continued filter updates"),
@@ -324,6 +330,7 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
                                 else 1e3 * est.first_available_sample / SOFA_RATE),
             fallback_fraction=1-active_n/len(a), rejected_updates=est.rejected_updates,
             active_deadline_fallback_blocks=sum(block["deadline_fallback"] for block in est.trace),
+            kept_overrun_blocks=sum(block.get("deadline_overrun_kept", False) for block in est.trace),
             block_ms=dict(zip(("p50", "p95", "p99", "max"), np.percentile(est.block_ms, [50,95,99,100]).tolist())),
             hop_deadline_ms=deadline_ms, block_count=len(est.block_ms),
             overruns=int(np.count_nonzero(est.block_ms > deadline_ms)),
@@ -350,7 +357,11 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
 
 
 def cli(args) -> None:
+    global CONFIG
     launched = perf_counter()
+    CONFIG = make_config(args.n_fft)
+    if CONFIG.n_fft != 512 and (args.cache is not None or args.stage == "retime"):
+        raise ValueError("cached separations are 512/256; other FFT sizes must run from scratch")
     verify_parent(args.parent)
     if checksum(args.sofa) != SOFA_HASH:
         raise ValueError("unexpected KEMAR SOFA hash")
@@ -374,11 +385,17 @@ def cli(args) -> None:
         args.output.mkdir(exist_ok=False)
         (args.output / "records").mkdir()
         frozen = frozen_inputs(args, spatial)
+        if args.deadline_policy != "drop":
+            frozen["deadline_policy"] = args.deadline_policy
         write(manifest_path, frozen)
     else:
         frozen = read(manifest_path)
         if frozen["revision"] != revision(ROOT) or checksum(manifest_path) != args.manifest_sha256:
             raise ValueError("unmatched code revision or frozen manifest")
+        if (frozen["n_fft"], frozen["hop"]) != (CONFIG.n_fft, CONFIG.hop):
+            raise ValueError("--n-fft differs from the frozen manifest")
+        if frozen.get("deadline_policy", "drop") != args.deadline_policy:
+            raise ValueError("--deadline-policy differs from the frozen manifest")
     cases = frozen["cases"]
     if (frozen["split"] != "validation" or len(cases) != 18 or
             any(row["scene"]["split"] != "validation" for row in cases)):
@@ -418,6 +435,11 @@ if __name__ == "__main__":
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--dyads", choices=(1, 2, 3), type=int, default=3)
     parser.add_argument("--timeout", type=int, required=True, help="hard budget in seconds for this job")
+    parser.add_argument("--n-fft", type=int, choices=(512, 256, 128, 64), default=512,
+                        help="50%% overlap; 512 reproduces validation-002 exactly")
+    parser.add_argument("--deadline-policy", choices=("drop", "keep"), default="drop",
+                        help="drop: late blocks fall back to direct (frozen contract); "
+                             "keep: late blocks are kept and counted (algorithmic diagnostic)")
     options = parser.parse_args()
     worker_flag = "JAES_AAR_PILOT_TIMED_SUBPROCESS"
     if os.environ.get(worker_flag) == "1":

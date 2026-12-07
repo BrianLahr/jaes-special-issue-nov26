@@ -15,9 +15,57 @@ from jaes_causal_separators import (  # noqa: E402
 )
 
 CONFIG = StreamingConfig(n_fft=512, hop=256, sample_rate=44100)
+# Frozen validation-002 values, defined per frame at the reference hop of 256 samples.
 MASK_PARAMETERS = dict(sigma_ild_db=6.0, sigma_ipd_rad=0.9, temperature=1.0,
                        floor=0.03, smoothing=0.5)
 IVA_PARAMETERS = dict(beta=0.98, update_every=4, warmup_frames=20)
+REFERENCE_HOP = 256
+SUPPORTED_FFT = (512, 256, 128, 64)
+
+
+def make_config(n_fft: int) -> StreamingConfig:
+    """50%-overlap configuration; n_fft=512 returns the frozen CONFIG unchanged."""
+    if n_fft not in SUPPORTED_FFT:
+        raise ValueError(f"unsupported FFT size {n_fft}; expected one of {SUPPORTED_FFT}")
+    return CONFIG if n_fft == CONFIG.n_fft else StreamingConfig(
+        n_fft=n_fft, hop=n_fft // 2, sample_rate=CONFIG.sample_rate)
+
+
+def scaled_parameters(config: StreamingConfig = CONFIG) -> tuple[dict, dict]:
+    """Rescale per-frame constants so that their durations in seconds are preserved.
+
+    Recursive smoothers keep their time constant: c' = c ** (hop / REFERENCE_HOP).
+    Frame counts scale by REFERENCE_HOP / hop. At hop 256 the frozen dictionaries are
+    returned unchanged, so the validation-002 configuration is bit-identical.
+    """
+    if config.hop == REFERENCE_HOP:
+        return dict(MASK_PARAMETERS), dict(IVA_PARAMETERS)
+    if REFERENCE_HOP % config.hop:
+        raise ValueError("hop must divide the reference hop")
+    ratio = REFERENCE_HOP // config.hop
+    mask = MASK_PARAMETERS | dict(smoothing=MASK_PARAMETERS["smoothing"] ** (1 / ratio))
+    iva = dict(beta=IVA_PARAMETERS["beta"] ** (1 / ratio),
+               update_every=IVA_PARAMETERS["update_every"] * ratio,
+               warmup_frames=IVA_PARAMETERS["warmup_frames"] * ratio)
+    return mask, iva
+
+
+def sampled_hrir_templates(hrir_a, hrir_b, n_fft: int) -> tuple[np.ndarray, str]:
+    """HRTF sampled on the n_fft bin grid.
+
+    If every HRIR fits in n_fft samples this is exactly the frozen hrir_templates.
+    Otherwise the full-length DTFT is evaluated on a finer power-of-two grid and
+    decimated to the n_fft bins: no taps are discarded (equivalent to folding the
+    HRIR modulo n_fft). The per-bin narrowband model is then only approximate.
+    """
+    longest = max(len(ear) for pair in (hrir_a, hrir_b) for ear in pair)
+    if longest <= n_fft:
+        return hrir_templates(hrir_a, hrir_b, n_fft), "exact_rfft"
+    factor = 1 << int(np.ceil(np.log2(longest / n_fft)))
+    fine = hrir_templates(hrir_a, hrir_b, n_fft * factor)
+    return fine[:, ::factor, :].copy(), f"dtft_sampled_from_{n_fft * factor}_point_rfft"
+
+
 MARGIN_DB = 1.0
 CALIBRATION_SECONDS = 2.0
 KINDS = {
@@ -37,8 +85,13 @@ class Separation:
     delay_samples: int
 
 
-def with_compute_slot(result: Separation, config: StreamingConfig = CONFIG) -> Separation:
-    """Reserve the hop after collection for computation; drop missed blocks."""
+def with_compute_slot(result: Separation, config: StreamingConfig = CONFIG,
+                      drop_late: bool = True) -> Separation:
+    """Reserve the hop after collection for computation; drop missed blocks.
+
+    drop_late=False keeps late blocks (still flagged in the trace) so that the
+    algorithmic result can be separated from Python timing on the workstation.
+    """
     output = np.zeros_like(result.objects)
     trace = []
     first = None
@@ -49,14 +102,19 @@ def with_compute_slot(result: Separation, config: StreamingConfig = CONFIG) -> S
         stop = min(start + config.hop, len(output))
         active = block["used_for_reinforcement"] and start < stop
         late = bool(active and elapsed > deadline_ms)
-        if active and not late:
+        keep = active and (not late or not drop_late)
+        if keep:
             output[start:stop] = result.objects[source_start:source_start+stop-start]
             if first is None:
                 first = start
-        trace.append(block | dict(compute_start=source_start, compute_deadline=start,
-                                  emission_start=start, emission_stop_exclusive=max(start, stop),
-                                  deadline_fallback=late, used_for_reinforcement=bool(active and not late),
-                                  components_for_A_B=block["components_for_A_B"] if active and not late else None))
+        row = block | dict(compute_start=source_start, compute_deadline=start,
+                           emission_start=start, emission_stop_exclusive=max(start, stop),
+                           deadline_fallback=bool(late and drop_late),
+                           used_for_reinforcement=bool(keep),
+                           components_for_A_B=block["components_for_A_B"] if keep else None)
+        if not drop_late:
+            row["deadline_overrun_kept"] = late
+        trace.append(row)
     return Separation(output, trace, first, result.identity_decision, result.block_ms,
                       result.rejected_updates, result.delay_samples+config.hop)
 
@@ -79,12 +137,13 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
         raise ValueError("calibration must be positive")
     hop = config.hop
     calibration_end = int(np.ceil(calibration_seconds * config.sample_rate / hop)) * hop
+    mask_parameters, iva_parameters = scaled_parameters(config)
     if method == "MASK":
-        engine = SpatialMask(config, templates, **MASK_PARAMETERS)
+        engine = SpatialMask(config, templates, **mask_parameters)
         order = (0, 1)
         decision = {"status": "template_order", "decision_sample": 0}
     elif method == "AUXIVA":
-        engine = OnlineAuxIVA(config, **IVA_PARAMETERS)
+        engine = OnlineAuxIVA(config, **iva_parameters)
         order = None
         decision = {"status": "prefix_incomplete", "decision_sample": None}
     else:
@@ -130,17 +189,18 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
 
 
 def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
-                method: str) -> Separation:
+                method: str, config: StreamingConfig = CONFIG) -> Separation:
     """Adapter intentionally opens only mixture.wav and uses measured head coordinates."""
     import soundfile as sf
 
     mixture, rate = sf.read(directory / "mixture.wav", dtype="float64", always_2d=True)
-    if rate != CONFIG.sample_rate or metadata["receiver_indices_LR"] != spatial["receiver_indices_LR"]:
+    if rate != config.sample_rate or metadata["receiver_indices_LR"] != spatial["receiver_indices_LR"]:
         raise ValueError("unexpected scene sample rate or receiver order")
     positions = {p["azimuth_deg"]: p["sofa_position_index"] for p in spatial["source_positions"]}
     a, b = metadata["head_relative_sources"]
     for source in (a, b):
         if positions[source["azimuth_deg"]] != source["sofa_position_index"]:
             raise ValueError("direction does not match frozen head-relative measurement index")
-    templates = hrir_templates(hrirs[a["azimuth_deg"]], hrirs[b["azimuth_deg"]], CONFIG.n_fft)
-    return separate(mixture, templates, method)
+    templates, _ = sampled_hrir_templates(hrirs[a["azimuth_deg"]], hrirs[b["azimuth_deg"]],
+                                          config.n_fft)
+    return separate(mixture, templates, method, config)

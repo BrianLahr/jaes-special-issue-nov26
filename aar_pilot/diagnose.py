@@ -113,8 +113,10 @@ def main(args: argparse.Namespace) -> None:
     wall_started = perf_counter()
     timings: list[dict] = []
 
-    import clarity.evaluator.mbstoi.mbstoi as mbstoi_impl
-    import clarity.evaluator.mbstoi.mbstoi_utils as mbstoi_utils
+    from importlib import import_module
+
+    mbstoi_impl = import_module("clarity.evaluator.mbstoi.mbstoi")
+    mbstoi_utils = import_module("clarity.evaluator.mbstoi.mbstoi_utils")
 
     diagnostic_manifest = {
         "kind": "causal_aar_diagnostics",

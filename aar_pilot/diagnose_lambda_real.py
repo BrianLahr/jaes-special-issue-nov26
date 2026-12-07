@@ -201,7 +201,10 @@ def main(args: argparse.Namespace) -> None:
     verify_parent(args.parent)
     run = args.run.resolve()
     manifest_hash = checksum(run / "manifest.json")
-    if manifest_hash != EXPECTED_MANIFESTS[args.delay]:
+    expected = EXPECTED_MANIFESTS.get(args.delay, args.manifest_sha256)
+    if args.delay in EXPECTED_MANIFESTS and args.manifest_sha256 not in (None, expected):
+        raise ValueError("--manifest-sha256 disagrees with the frozen manifest for this delay")
+    if expected is None or manifest_hash != expected:
         raise ValueError(f"unexpected frozen manifest for D={args.delay}: {manifest_hash}")
     manifest = read(run / "manifest.json")
     if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
@@ -297,7 +300,9 @@ if __name__ == "__main__":
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--parent", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--delay", type=int, choices=sorted(EXPECTED_MANIFESTS), required=True)
+    parser.add_argument("--delay", type=int, choices=(96, *sorted(EXPECTED_MANIFESTS)), required=True)
+    parser.add_argument("--manifest-sha256",
+                        help="required for delays without a frozen hash in EXPECTED_MANIFESTS")
     parser.add_argument("--diag001", type=Path)
     parser.add_argument("--with-oracle0", action="store_true")
     parser.add_argument("--with-level", action="store_true")

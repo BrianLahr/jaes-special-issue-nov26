@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
 from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, RECHECK_CONFIRM, KINDS, MARGIN_DB, Separation,
                                  infer_scene, make_config, sampled_hrir_templates,
+                                 wrong_template_direction,
                                  scaled_parameters, with_compute_slot)
 from jaes_kemar_60deg_sweep import horizontal_hrirs, matched_direction
 from jaes_oracle_pilot import SOFA_RATE, checksum
@@ -250,7 +251,8 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
     if prior is None:
         estimates = {method: infer_scene(out, case, hrirs, spatial, method, CONFIG,
                                          calibration_seconds=args.calibration_seconds,
-                                         recheck_seconds=args.identity_recheck_seconds)
+                                         recheck_seconds=args.identity_recheck_seconds,
+                                         template_offset_deg=args.template_offset_deg)
                      for method in KINDS}
     estimates = {name: with_compute_slot(result, CONFIG, drop_late=args.deadline_policy == "drop")
                  for name, result in estimates.items()}
@@ -324,6 +326,8 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
             configuration=(mask_parameters | dict(unreliable_relative_magnitude=0.005) if method=="MASK"
                            else iva_parameters | dict(identity_margin_db=MARGIN_DB)),
             template_policy=template_policy, deadline_policy=args.deadline_policy,
+            template_offset_deg=args.template_offset_deg,
+            template_A_azimuth_deg=wrong_template_direction(*directions, args.template_offset_deg, hrirs),
             initialization=("fixed template order, first nonnegative nominal WOLA block" if method == "MASK"
                             else f"single decision after {args.calibration_seconds}s rounded up to a hop; "
                                  + ("no retry, fixed labels thereafter; continued filter updates"
@@ -369,9 +373,10 @@ def cli(args) -> None:
     CONFIG = make_config(args.n_fft)
     if CONFIG.n_fft != 512 and (args.cache is not None or args.stage == "retime"):
         raise ValueError("cached separations are 512/256; other FFT sizes must run from scratch")
-    if ((args.identity_recheck_seconds is not None or args.calibration_seconds != CALIBRATION_SECONDS)
+    if ((args.identity_recheck_seconds is not None or args.calibration_seconds != CALIBRATION_SECONDS
+            or args.template_offset_deg != 0)
             and (args.cache is not None or args.stage == "retime")):
-        raise ValueError("identity safeguard and calibration changes require fresh inference")
+        raise ValueError("identity safeguard, calibration and template changes require fresh inference")
     verify_parent(args.parent)
     if checksum(args.sofa) != SOFA_HASH:
         raise ValueError("unexpected KEMAR SOFA hash")
@@ -401,6 +406,8 @@ def cli(args) -> None:
             frozen["identity_recheck_seconds"] = args.identity_recheck_seconds
         if args.calibration_seconds != CALIBRATION_SECONDS:
             frozen["calibration_seconds"] = args.calibration_seconds
+        if args.template_offset_deg != 0:
+            frozen["template_offset_deg"] = args.template_offset_deg
         write(manifest_path, frozen)
     else:
         frozen = read(manifest_path)
@@ -414,6 +421,8 @@ def cli(args) -> None:
             raise ValueError("--identity-recheck-seconds differs from the frozen manifest")
         if frozen.get("calibration_seconds", CALIBRATION_SECONDS) != args.calibration_seconds:
             raise ValueError("--calibration-seconds differs from the frozen manifest")
+        if frozen.get("template_offset_deg", 0.0) != args.template_offset_deg:
+            raise ValueError("--template-offset-deg differs from the frozen manifest")
     cases = frozen["cases"]
     if (frozen["split"] != "validation" or len(cases) != 18 or
             any(row["scene"]["split"] != "validation" for row in cases)):
@@ -463,6 +472,9 @@ if __name__ == "__main__":
                              "(default off, which reproduces the frozen pilots)")
     parser.add_argument("--calibration-seconds", type=float, default=CALIBRATION_SECONDS,
                         help="AuxIVA calibration before the first identity decision")
+    parser.add_argument("--template-offset-deg", type=float, default=0.0,
+                        help="diagnostic-009: template of A taken this many degrees towards B "
+                             "(wrong look direction); 0 reproduces the frozen pilots")
     options = parser.parse_args()
     worker_flag = "JAES_AAR_PILOT_TIMED_SUBPROCESS"
     if os.environ.get(worker_flag) == "1":

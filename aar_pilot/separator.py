@@ -224,11 +224,34 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
                       getattr(engine, "rejected_updates", 0), config.n_fft)
 
 
+def wrong_template_direction(az_a: float, az_b: float, offset_deg: float, hrirs: dict) -> float:
+    """Measured azimuth used for A's template: A moved ``offset_deg`` towards B."""
+    if offset_deg == 0:
+        return az_a
+    if offset_deg < 0:
+        raise ValueError("template offset is a magnitude; its sign is towards B by construction")
+    towards_b = np.sign(((az_b - az_a + 180.0) % 360.0) - 180.0)
+    if towards_b == 0:
+        raise ValueError("A and B share a direction")
+    request = ((az_a + towards_b * offset_deg + 180.0) % 360.0) - 180.0
+    matches = [key for key in hrirs if abs(((key - request + 180.0) % 360.0) - 180.0) < 0.1]
+    if len(matches) != 1:
+        raise ValueError(f"no single measured HRIR at {request} degrees for the wrong template")
+    return matches[0]
+
+
 def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
                 method: str, config: StreamingConfig = CONFIG,
                 calibration_seconds: float = CALIBRATION_SECONDS,
-                recheck_seconds: float | None = None) -> Separation:
-    """Adapter intentionally opens only mixture.wav and uses measured head coordinates."""
+                recheck_seconds: float | None = None,
+                template_offset_deg: float = 0.0) -> Separation:
+    """Adapter intentionally opens only mixture.wav and uses measured head coordinates.
+
+    ``template_offset_deg`` (diagnostic-009) builds the template of source A from the
+    measured HRIR ``template_offset_deg`` degrees away from A *towards B* (a wrong
+    look direction); the template of B and the scene are unchanged. 0 reproduces the
+    frozen call bit for bit.
+    """
     import soundfile as sf
 
     mixture, rate = sf.read(directory / "mixture.wav", dtype="float64", always_2d=True)
@@ -239,7 +262,8 @@ def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
     for source in (a, b):
         if positions[source["azimuth_deg"]] != source["sofa_position_index"]:
             raise ValueError("direction does not match frozen head-relative measurement index")
-    templates, _ = sampled_hrir_templates(hrirs[a["azimuth_deg"]], hrirs[b["azimuth_deg"]],
+    template_a = wrong_template_direction(a["azimuth_deg"], b["azimuth_deg"], template_offset_deg, hrirs)
+    templates, _ = sampled_hrir_templates(hrirs[template_a], hrirs[b["azimuth_deg"]],
                                           config.n_fft)
     if calibration_seconds == CALIBRATION_SECONDS and recheck_seconds is None:
         return separate(mixture, templates, method, config)  # frozen call, unchanged

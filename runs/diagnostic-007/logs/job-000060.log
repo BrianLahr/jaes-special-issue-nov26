@@ -1,0 +1,3 @@
+[GpuQueue] job=60 start=2026-12-07T21:59:55+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\d3cda7854928de6a2549f68c9bfd6a5df8a79f73
+measured 108 estimate pairs
+[GpuQueue] end=2026-12-07T22:00:03+00:00 exit=0

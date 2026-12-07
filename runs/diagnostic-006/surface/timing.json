@@ -1,0 +1,9 @@
+{
+  "started_utc": "2026-12-07T21:33:43.804622+00:00",
+  "ended_utc": "2026-12-07T21:50:25.725574+00:00",
+  "wall_seconds": 1001.8811820000119,
+  "mbstoi_calls": 1620,
+  "mbstoi_seconds_mean": 7.356083424876187,
+  "mbstoi_seconds_p95": 7.95054926500452,
+  "workers": 12
+}

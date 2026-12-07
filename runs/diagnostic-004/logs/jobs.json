@@ -1,0 +1,18 @@
+[
+  {
+    "id": 41,
+    "name": "brian-jaes-lambda-real-d96",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be\\aar_pilot\\diagnose_lambda_real.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be",
+    "args": "[\"--run\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-64\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\diagnostic-004\", \"--delay\", \"96\", \"--manifest-sha256\", \"9ebb9c6bcbf0c8e1829755e1a44cc39e6c955c4b83c658867890a5ab158aa4f4\", \"--with-oracle0\", \"--with-level\", \"--workers\", \"12\", \"--max-seconds\", \"1500\"]",
+    "state": "completed",
+    "created_at": "2026-12-07T19:52:24+00:00",
+    "started_at": "2026-12-07T19:52:26+00:00",
+    "ended_at": "2026-12-07T19:58:11+00:00",
+    "exit_code": 0,
+    "pid": 22620,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000041.log",
+    "detail": null
+  }
+]

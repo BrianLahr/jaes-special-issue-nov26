@@ -1,0 +1,18 @@
+[GpuQueue] job=35 start=2026-12-07T19:29:43+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\0f046aa97494e0c1f0568d5d6425b4daa98f9617
+Traceback (most recent call last):
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\0f046aa97494e0c1f0568d5d6425b4daa98f9617\aar_pilot\diagnose_lambda_real.py", line 306, in <module>
+    main(parser.parse_args())
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\0f046aa97494e0c1f0568d5d6425b4daa98f9617\aar_pilot\diagnose_lambda_real.py", line 215, in main
+    for row in read(args.diag001 / "tables" / "gated.json")["rows"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\brian\Python\jaes\brian-causal-aar-validation\0f046aa97494e0c1f0568d5d6425b4daa98f9617\aar_pilot\run.py", line 47, in read
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Alunos\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1058, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Alunos\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'D:\\brian\\Python\\jaes\\brian-causal-aar-validationdiagnostic-001\\tables\\gated.json'
+[GpuQueue] end=2026-12-07T19:29:44+00:00 exit=1

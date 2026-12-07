@@ -1,0 +1,9 @@
+[GpuQueue] job=39 start=2026-12-07T19:43:55+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\5cd4de96849bff47c971cb2de684b9d7f00126be
+usage: run.py [-h] --parent PARENT --ears EARS --sofa SOFA --source-manifest
+              SOURCE_MANIFEST --geometry GEOMETRY --output OUTPUT --stage
+              {cell,grid,retime} [--cache CACHE]
+              [--manifest-sha256 MANIFEST_SHA256] [--dyads {1,2,3}] --timeout
+              TIMEOUT [--n-fft {512,256,128,64}]
+              [--deadline-policy {drop,keep}]
+run.py: error: argument --manifest-sha256: expected one argument
+[GpuQueue] end=2026-12-07T19:43:57+00:00 exit=2

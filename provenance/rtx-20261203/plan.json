@@ -1,0 +1,105 @@
+{
+  "design": "static KEMAR, controller yaw swept without changing HRIR",
+  "evaluation_split": "validation only",
+  "case_count": 144,
+  "scene_ids": [
+    "v2-validation-p090-p091",
+    "v2-validation-p091-p090",
+    "v2-validation-p091-p092",
+    "v2-validation-p092-p091",
+    "v2-validation-p092-p093",
+    "v2-validation-p093-p092",
+    "v2-validation-p093-p094",
+    "v2-validation-p094-p093",
+    "v2-validation-p094-p095",
+    "v2-validation-p095-p094",
+    "v2-validation-p095-p096",
+    "v2-validation-p096-p095",
+    "v2-validation-p096-p097",
+    "v2-validation-p097-p096",
+    "v2-validation-p097-p098",
+    "v2-validation-p098-p097",
+    "v2-validation-p098-p099",
+    "v2-validation-p099-p098",
+    "v2-validation-p099-p100",
+    "v2-validation-p100-p099",
+    "v2-validation-p100-p101",
+    "v2-validation-p101-p100",
+    "v2-validation-p101-p090",
+    "v2-validation-p090-p101"
+  ],
+  "geometry_ids": [
+    "g090_080",
+    "g090_100",
+    "g090_060",
+    "g090_120",
+    "g090_030",
+    "g090_150"
+  ],
+  "pair_ids": [
+    "p090-p091",
+    "p090-p101",
+    "p091-p092",
+    "p092-p093",
+    "p093-p094",
+    "p094-p095",
+    "p095-p096",
+    "p096-p097",
+    "p097-p098",
+    "p098-p099",
+    "p099-p100",
+    "p100-p101"
+  ],
+  "source_A_deg": 0,
+  "signed_separations_deg": [
+    20,
+    -20,
+    60,
+    -60,
+    120,
+    -120
+  ],
+  "yaw_offset_over_D": [
+    -0.5,
+    -0.25,
+    0.0,
+    0.25,
+    0.5
+  ],
+  "sigma_over_D": [
+    0.2,
+    0.4,
+    0.6
+  ],
+  "methods": [
+    "ORACLE0",
+    "SPATIAL_MASK",
+    "ONLINE_AUXIVA_IP"
+  ],
+  "max_gain_dB": 10.0,
+  "unresolved_auxiva_policy": "record null; direct fallback delta=0 only in paired summary",
+  "metric": "pyclarity MB-STOI gridcoarseness=1 and SI-SDR per ear",
+  "separator_stft": {
+    "n_fft": 512,
+    "hop": 256,
+    "rate_hz": 44100
+  },
+  "pyclarity_version": "0.9.0",
+  "numpy_version": "2.4.6",
+  "scipy_version": "1.17.1",
+  "reference": "delayed clean binaural source A, identical scored interval",
+  "scene_manifest_sha256": "973ba322d9b2888da127808e15c55077252d17449453d4670a5f3f73de6bb97d",
+  "geometry_protocol_sha256": "233f0155a84d7c5f04cb1f5a3589d6c658e905f466b9f6da3ab8c705437f4b84",
+  "geometry_grid_sha256": "5f2e5ce6c8af5bcc77a891fe90f686440770b5cd4ff0502000a104c0a3a5c7c4",
+  "sofa_sha256": "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd",
+  "code_sha256": {
+    "runner": "259e6ae0b191eab5e60eeb43f7be33e9f9b9fdee29633bdfb1021364b3dec8f0",
+    "renderer": "5dba97cab05c45a626c8532662851a36c7ea92a5a0e35266cfd69f670f1f1e72",
+    "separator_runner": "39553dd9c6d4ae944a485362aa278e6b3cadeb06b7933eab02f26ab1b8e0538f",
+    "engines": "53fe89d10991c1d8759f756cfc2dae7dea578d0332a9dcf2f0426f01575f0878",
+    "gain": "ff7836b33f37a1c9797a8e67baf9f2d7c911ba1dbf567e6cea51fc2973c50b48",
+    "mbstoi": "d92fb448ad5fafacb720e8d7cbd3b0e7d4b1f1061fbb49f04ae79316aa6624dd",
+    "aar": "a1d2971fd69b90c69d537deca20dff8a112b80bb334e98c5d40dc3c188a8b022",
+    "geometry_plan": "f23217a938e80f7672565ab65a7f90dc1d8409b4a05535db13e8898c1fac136b"
+  }
+}

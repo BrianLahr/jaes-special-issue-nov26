@@ -1,0 +1,8 @@
+{
+  "source": "validation-001",
+  "source_manifest_sha256": "642fb55bb9a1644c6e992c8d803af0dc5450706a75c0508b7d4b0c2a0930612a",
+  "schedule": "zero reserved compute hop; WOLA reconstruction plus block collection only",
+  "delay_samples": 512,
+  "delay_ms": 11.609977324263038,
+  "note": "Sensitivity only. Main result reserves one compute hop (768 samples). Same 18 frozen validation cases."
+}

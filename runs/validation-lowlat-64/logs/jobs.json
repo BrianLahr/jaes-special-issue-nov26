@@ -1,0 +1,50 @@
+[
+  {
+    "id": 38,
+    "name": "brian-jaes-lowlat64-cell-drop",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be\\aar_pilot\\run.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be",
+    "args": "[\"--stage\", \"cell\", \"--timeout\", \"400\", \"--n-fft\", \"64\", \"--deadline-policy\", \"drop\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--ears\", \"F:\\\\EARS\", \"--sofa\", \"F:\\\\MMHR-HRIR\\\\KEMAR_s.sofa\", \"--source-manifest\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\ears-scenes-v2\\\\scenes.json\", \"--geometry\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\kemar-geometry-v2\\\\protocol.json\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-64\"]",
+    "state": "completed",
+    "created_at": "2026-12-07T19:42:24+00:00",
+    "started_at": "2026-12-07T19:42:26+00:00",
+    "ended_at": "2026-12-07T19:43:28+00:00",
+    "exit_code": 0,
+    "pid": 20396,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000038.log",
+    "detail": null
+  },
+  {
+    "id": 39,
+    "name": "brian-jaes-lowlat64-grid-drop",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be\\aar_pilot\\run.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be",
+    "args": "[\"--stage\", \"grid\", \"--dyads\", \"3\", \"--manifest-sha256\", \"--n-fft\", \"64\", \"--deadline-policy\", \"drop\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--ears\", \"F:\\\\EARS\", \"--sofa\", \"F:\\\\MMHR-HRIR\\\\KEMAR_s.sofa\", \"--source-manifest\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\ears-scenes-v2\\\\scenes.json\", \"--geometry\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\kemar-geometry-v2\\\\protocol.json\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-64\"]",
+    "state": "failed",
+    "created_at": "2026-12-07T19:43:54+00:00",
+    "started_at": "2026-12-07T19:43:55+00:00",
+    "ended_at": "2026-12-07T19:43:57+00:00",
+    "exit_code": 2,
+    "pid": 1356,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000039.log",
+    "detail": null
+  },
+  {
+    "id": 40,
+    "name": "brian-jaes-lowlat64-grid-drop",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be\\aar_pilot\\run.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\5cd4de96849bff47c971cb2de684b9d7f00126be",
+    "args": "[\"--stage\", \"grid\", \"--dyads\", \"3\", \"--manifest-sha256\", \"9ebb9c6bcbf0c8e1829755e1a44cc39e6c955c4b83c658867890a5ab158aa4f4\", \"--timeout\", \"1500\", \"--n-fft\", \"64\", \"--deadline-policy\", \"drop\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--ears\", \"F:\\\\EARS\", \"--sofa\", \"F:\\\\MMHR-HRIR\\\\KEMAR_s.sofa\", \"--source-manifest\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\ears-scenes-v2\\\\scenes.json\", \"--geometry\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\kemar-geometry-v2\\\\protocol.json\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-64\"]",
+    "state": "completed",
+    "created_at": "2026-12-07T19:44:09+00:00",
+    "started_at": "2026-12-07T19:44:09+00:00",
+    "ended_at": "2026-12-07T19:51:57+00:00",
+    "exit_code": 0,
+    "pid": 14996,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000040.log",
+    "detail": null
+  }
+]

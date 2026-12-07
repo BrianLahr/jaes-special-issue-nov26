@@ -20,3 +20,12 @@ paper/*.blg
 paper/*.pdf
 .local_jobs/
 telegram.json
+
+# Low-latency run: block timelines stay on the RTX (~2 MB each)
+runs/validation-lowlat-128/scenes/*/*/timeline.json
+
+# Low-latency 64/32 run: block timelines stay on the RTX
+runs/validation-lowlat-64/scenes/*/*/timeline.json
+
+# diagnostic-005 runs (64/32 with safeguard/calibration variants): timelines stay on the RTX
+runs/validation-lowlat-64-*/scenes/*/*/timeline.json

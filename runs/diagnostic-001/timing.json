@@ -1,0 +1,17 @@
+{
+  "started_utc": "2026-12-07T15:46:02.085902+00:00",
+  "ended_utc": "2026-12-07T15:55:42.592348+00:00",
+  "wall_seconds": 580.5063985000015,
+  "mbstoi_calls": 130,
+  "mbstoi_seconds_total": 578.8588109996635,
+  "mbstoi_seconds_mean": 4.452760084612796,
+  "mbstoi_seconds_p95": 4.608198960009031,
+  "max_seconds": 900,
+  "remaining_seconds_before_decision": 319.4936746000021,
+  "new_points_per_case": 7,
+  "extra_calls_for_all_18": 84,
+  "estimated_extra_seconds": 441.4350318182224,
+  "extended_to_all_18": false,
+  "sweep_scope": "six balanced 60-degree cases",
+  "decision": "not extended: measured extrapolation leaves insufficient margin"
+}

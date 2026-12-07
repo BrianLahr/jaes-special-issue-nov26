@@ -1,0 +1,26 @@
+{
+  "case_id": "p094-p095_+060",
+  "dyad_index": 3,
+  "separation_deg": 60,
+  "side": 1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "method": "MASK",
+  "delay_samples": 768,
+  "gain_a_linear": 3.1622776601683795,
+  "gain_b_linear": 1.051736208943039,
+  "Q_oracle_d": 0.6425963211430153,
+  "Q_gated": 0.6425963211430153,
+  "Q_proc": 0.619872049753166,
+  "gate_fraction": 0.9971008584177029,
+  "fallback_fraction": 0.0028991415822970934,
+  "first_active_sample": 768,
+  "last_active_stop": 264906,
+  "n_active_intervals": 1,
+  "L_gate": 0.0,
+  "L_est": 0.022724271389849338,
+  "L_residual": 0.022724271389849338,
+  "closure_error": 0.0
+}

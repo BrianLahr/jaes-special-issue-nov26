@@ -1,0 +1,44 @@
+{
+  "kind": "causal_aar_lambda_real",
+  "created_utc": "2026-12-07T19:52:32.965352+00:00",
+  "run": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\validation-lowlat-64",
+  "run_manifest_sha256": "9ebb9c6bcbf0c8e1829755e1a44cc39e6c955c4b83c658867890a5ab158aa4f4",
+  "run_revision": "5cd4de96849bff47c971cb2de684b9d7f00126be",
+  "delay_samples": 96,
+  "parent_sha": "0cdbfaf305e0d9fc6721c77fc1a788580282ec35",
+  "code_revision": "5cd4de96849bff47c971cb2de684b9d7f00126be",
+  "pyclarity_version": "0.9.0",
+  "mbstoi_sha256": "b78439d9604271813a9ae9ee7d55a5761ad8fd1d68be1d5cb902f45eacc1a9fe",
+  "lambdas": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    3.0,
+    4.0
+  ],
+  "methods": [
+    "MASK",
+    "AUXIVA"
+  ],
+  "with_oracle0": true,
+  "level_control": {
+    "cases": [
+      "p090-p091_-060",
+      "p092-p093_-060",
+      "p094-p095_-060"
+    ],
+    "factors": [
+      0.5,
+      2.0
+    ],
+    "scale": 2.0
+  },
+  "gate_source": "AUXIVA timeline used_for_reinforcement",
+  "n_items": 600,
+  "workers": 12,
+  "probe_seconds": 5.013722300005611,
+  "projected_seconds": 348.2890322503226,
+  "max_seconds": 1500,
+  "scope": "validation only; no separator rerun; no test split; reference lag 0"
+}

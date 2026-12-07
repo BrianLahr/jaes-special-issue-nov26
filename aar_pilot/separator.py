@@ -37,6 +37,30 @@ class Separation:
     delay_samples: int
 
 
+def with_compute_slot(result: Separation, config: StreamingConfig = CONFIG) -> Separation:
+    """Reserve the hop after collection for computation; drop missed blocks."""
+    output = np.zeros_like(result.objects)
+    trace = []
+    first = None
+    deadline_ms = 1000 * config.hop / config.sample_rate
+    for block, elapsed in zip(result.trace, result.block_ms, strict=True):
+        source_start = block["emission_start"]
+        start = source_start + config.hop
+        stop = min(start + config.hop, len(output))
+        active = block["used_for_reinforcement"] and start < stop
+        late = bool(active and elapsed > deadline_ms)
+        if active and not late:
+            output[start:stop] = result.objects[source_start:source_start+stop-start]
+            if first is None:
+                first = start
+        trace.append(block | dict(compute_start=source_start, compute_deadline=start,
+                                  emission_start=start, emission_stop_exclusive=max(start, stop),
+                                  deadline_fallback=late, used_for_reinforcement=bool(active and not late),
+                                  components_for_A_B=block["components_for_A_B"] if active and not late else None))
+    return Separation(output, trace, first, result.identity_decision, result.block_ms,
+                      result.rejected_updates, result.delay_samples+config.hop)
+
+
 def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
              config: StreamingConfig = CONFIG, calibration_seconds: float = CALIBRATION_SECONDS
              ) -> Separation:

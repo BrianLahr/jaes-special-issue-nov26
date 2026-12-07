@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
 from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, IVA_PARAMETERS, KINDS,
-                                 MARGIN_DB, MASK_PARAMETERS, infer_scene)
+                                 MARGIN_DB, MASK_PARAMETERS, Separation, infer_scene, with_compute_slot)
 from jaes_kemar_60deg_sweep import horizontal_hrirs, matched_direction
 from jaes_oracle_pilot import SOFA_RATE, checksum
 from jaes_render_validation import checked_json, load_scaled, render_pair
@@ -160,6 +160,40 @@ def save_audio(path: Path, audio: np.ndarray) -> str:
     return checksum(path)
 
 
+def checked_audio(path: Path, digest: str) -> np.ndarray:
+    if checksum(path) != digest:
+        raise ValueError(f"archived WAV changed: {path}")
+    waveform, rate = sf.read(path, always_2d=True, dtype="float64")
+    if rate != SOFA_RATE or waveform.shape[1] != 2 or not np.isfinite(waveform).all():
+        raise ValueError(f"archived WAV is not a finite 44.1 kHz stereo signal: {path}")
+    return waveform
+
+
+def recover_case(cache: Path, case: dict) -> tuple:
+    case_id = case["case_id"]
+    prior = read(cache / "records" / f"{case_id}.json")
+    if prior["status"] != "valid" or prior["geometry_id"] != case["geometry_id"]:
+        raise ValueError(f"missing valid earlier capture for {case_id}")
+    origin = cache / "scenes" / case_id
+    a, b = (checked_audio(origin / f"source_{label}.wav", prior["references_sha256"][f"source_{label}"])
+            for label in ("A", "B"))
+    direct = checked_audio(origin/"mixture.wav", prior["input_sha256"])
+    estimates = {}
+    for method, metrics in prior["methods"].items():
+        sub = origin / method
+        streams = np.stack([checked_audio(sub/name, metrics["source_images_sha256"][name])
+                            for name in ("estimate_A.wav", "estimate_B.wav")], axis=1)
+        timing = read(sub / "timeline.json")
+        if (len(streams) != len(direct) or metrics["delay_samples"] != CONFIG.n_fft
+                or metrics["input_sha256"]["mixture"] != prior["input_sha256"]):
+            raise ValueError("cached streams do not match the original schedule or mixture")
+        estimates[method] = Separation(streams, timing["blocks"], metrics["first_available_sample"],
+            metrics["identity"], np.array(timing["block_ms"]), metrics["rejected_updates"], CONFIG.n_fft)
+    if not np.array_equal(a+b, direct) or set(estimates) != set(KINDS):
+        raise ValueError("cached renders do not reconstruct paired direct scene")
+    return a, b, direct, estimates, prior
+
+
 def secondary(estimate, a, b, mixture, identity_available_samples: int, guard_start: int):
     from aar_benchmark.metrics import separator_metrics, si_sdr
 
@@ -188,22 +222,45 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
         raise ValueError("non-validation case blocked before opening audio")
     out = args.output / "scenes" / case["case_id"]
     out.mkdir(parents=True, exist_ok=False)
-    speech = [load_scaled(scene[f"source_{label}"], scene[f"source_{label}_scale_linear"],
-                          args.ears.resolve(), frozen["seconds"], frozen["dry_source_rms"])
-              for label in ("A", "B")]
-    directions = [row["azimuth_deg"] for row in case["head_relative_sources"]]
-    a, b, direct = render_pair(*speech, *(hrirs[az] for az in directions))
+    prior = None
+    if args.cache is not None:
+        a, b, direct, estimates, prior = recover_case(args.cache, case)
+    else:
+        speech = [load_scaled(scene[f"source_{label}"], scene[f"source_{label}_scale_linear"],
+                              args.ears.resolve(), frozen["seconds"], frozen["dry_source_rms"])
+                  for label in ("A", "B")]
+        directions = [row["azimuth_deg"] for row in case["head_relative_sources"]]
+        a, b, direct = render_pair(*speech, *(hrirs[az] for az in directions))
     input_hash = save_audio(out / "mixture.wav", direct)
     write(out / "scene.json", case | dict(mixture_sha256=input_hash))
-    estimates = {method: infer_scene(out, case, hrirs, spatial, method) for method in KINDS}
+    if prior is None:
+        estimates = {method: infer_scene(out, case, hrirs, spatial, method) for method in KINDS}
+    else:
+        if input_hash != prior["input_sha256"]:
+            raise ValueError("re-rendered mixture differs from the cached capture")
+    estimates = {name: with_compute_slot(result) for name, result in estimates.items()}
     references = {"source_A": save_audio(out / "source_A.wav", a),
                   "source_B": save_audio(out / "source_B.wav", b)}
+    if prior is not None and references != prior["references_sha256"]:
+        raise ValueError("re-saved references differ from the cached capture")
     d = {method: est.delay_samples for method, est in estimates.items()}
+    if any(value != CONFIG.delay_samples + CONFIG.hop + CONFIG.hop for value in d.values()):
+        raise ValueError("delivery delay does not match declared schedule")
+    if prior is not None and any(d[method] != prior["methods"][method]["delay_samples"] + CONFIG.hop
+                                 for method in d):
+        raise ValueError("retimed delivery did not add exactly one compute hop")
     gains = tuple(case["gains"])
     clean = np.stack((a, b), axis=1)
     oracle0 = reinforce(direct, clean, gains)
-    scores = dict(UNPROC=score(a, direct), ORACLE0=score(a, oracle0))
     audio_hashes = dict(UNPROC=input_hash, ORACLE0=save_audio(out / "ORACLE0.wav", oracle0))
+    if prior is None:
+        scores = dict(UNPROC=score(a, direct), ORACLE0=score(a, oracle0))
+    else:
+        prior_oracle = checked_audio(args.cache/"scenes"/case["case_id"]/"ORACLE0.wav",
+                                    prior["audio_sha256"]["ORACLE0"])
+        if not np.array_equal(oracle0, prior_oracle):
+            raise ValueError("zero-delay conditions changed; cannot reuse MBSTOI")
+        scores = {name: prior["scores"][name] for name in ("UNPROC", "ORACLE0")}
     for delay in sorted(set(d.values())):
         name = f"ORACLE_D_{delay}"
         y = reinforce(direct, delayed(clean, delay), gains)
@@ -224,19 +281,22 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
             raise ValueError("materialized output differs from AAR waveform")
         scores[method] = scores["UNPROC"] if np.array_equal(actual, direct) else score(a, actual)
         deadline_ms = 1e3 * CONFIG.hop / SOFA_RATE
-        active_n = 0 if est.first_available_sample is None else len(a)-est.first_available_sample
+        active_n = sum(block["emission_stop_exclusive"] - block["emission_start"]
+                       for block in est.trace if block["used_for_reinforcement"])
         diagnostic = secondary(est, a, b, direct, active_n, est.first_available_sample or len(a))
         matched_si = secondary(est, a, b, direct, active_n, common_start)
         write(sub / "timeline.json", dict(blocks=est.trace, block_ms=est.block_ms.tolist()))
         record = dict(
             method=method, output_kind=KINDS[method], model_revision=frozen["revision"],
+            inference_revision=(frozen["revision"] if prior is None else prior["methods"][method]["model_revision"]),
             input_sha256=dict(mixture=input_hash, sofa=SOFA_HASH,
                               ears_A=scene["source_A"]["sha256"], ears_B=scene["source_B"]["sha256"]),
             source_images_sha256=files, output_sha256=audio_hashes[method],
             sample_rate_hz=SOFA_RATE, n_fft=CONFIG.n_fft, hop=CONFIG.hop,
             delay_samples=d[method], delay_ms=1e3*d[method]/SOFA_RATE,
-            wola_array_shift_samples=CONFIG.delay_samples, additional_block_schedule_samples=CONFIG.hop,
-            delivery="play block after the last required input sample, on the direct clock",
+            wola_array_shift_samples=CONFIG.delay_samples, block_collection_samples=CONFIG.hop,
+            reserved_compute_samples=CONFIG.hop,
+            delivery="compute after block collection; play at next hop on the direct clock",
             auxiliary_input=("same-scene measured head-relative HRIRs for masking" if method == "MASK"
                              else "mixture for continued demixing; same-scene HRIRs label the components"),
             configuration=(MASK_PARAMETERS | dict(unreliable_relative_magnitude=0.005) if method=="MASK"
@@ -249,6 +309,7 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
             first_available_ms=(None if est.first_available_sample is None
                                 else 1e3 * est.first_available_sample / SOFA_RATE),
             fallback_fraction=1-active_n/len(a), rejected_updates=est.rejected_updates,
+            active_deadline_fallback_blocks=sum(block["deadline_fallback"] for block in est.trace),
             block_ms=dict(zip(("p50", "p95", "p99", "max"), np.percentile(est.block_ms, [50,95,99,100]).tolist())),
             hop_deadline_ms=deadline_ms, block_count=len(est.block_ms),
             overruns=int(np.count_nonzero(est.block_ms > deadline_ms)),
@@ -283,7 +344,19 @@ def cli(args) -> None:
     if len(hrirs) != 180 or spatial["receiver_indices_LR"] != [0, 1]:
         raise ValueError("unexpected horizontal KEMAR geometry")
     manifest_path = args.output / "manifest.json"
-    if args.stage == "cell":
+    if args.stage == "retime":
+        if args.cache is None:
+            raise ValueError("retime requires the earlier frozen run directory")
+        original = args.cache / "manifest.json"
+        if checksum(original) != args.manifest_sha256:
+            raise ValueError("earlier manifest hash does not match")
+        frozen = read(original)
+        args.output.mkdir(exist_ok=False)
+        (args.output / "records").mkdir()
+        frozen.update(revision=revision(ROOT), input_manifest_sha256=args.manifest_sha256,
+                      schedule="reserve one complete hop after collection for compute")
+        write(manifest_path, frozen)
+    elif args.stage == "cell":
         args.output.mkdir(exist_ok=False)
         (args.output / "records").mkdir()
         frozen = frozen_inputs(args, spatial)
@@ -305,7 +378,8 @@ def cli(args) -> None:
             continue
         then = perf_counter()
         try:
-            result = run_case(args, frozen, case, hrirs, spatial, legacy=args.stage == "cell")
+            result = run_case(args, frozen, case, hrirs, spatial,
+                              legacy=case is cases[0] and args.stage in ("cell", "retime"))
         except Exception as error:
             traceback.print_exc()
             write(file, dict(status="technical_failure", case_id=case["case_id"],
@@ -325,7 +399,8 @@ if __name__ == "__main__":
     parser.add_argument("--source-manifest", type=Path, required=True)
     parser.add_argument("--geometry", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--stage", choices=("cell", "grid"), required=True)
+    parser.add_argument("--stage", choices=("cell", "grid", "retime"), required=True)
+    parser.add_argument("--cache", type=Path)
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--dyads", choices=(1, 2, 3), type=int, default=3)
     parser.add_argument("--timeout", type=int, required=True, help="hard budget in seconds for this job")

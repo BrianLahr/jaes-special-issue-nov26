@@ -54,6 +54,23 @@ def test_boundary_normalization_and_truncation():
     np.testing.assert_allclose(y, delayed(mix, N), atol=ATOL, rtol=0)
 
 
+def test_reserved_compute_hop_and_overrun_fallback():
+    mix = np.random.default_rng(906).normal(size=(9*H+11, 2))
+    raw = sep.separate(mix, templates(), "MASK")
+    raw.block_ms[:] = 0
+    clean = sep.with_compute_slot(raw)
+    assert clean.delay_samples == N+H and clean.first_available_sample == N+H
+    np.testing.assert_allclose(clean.objects.sum(axis=1), delayed(mix, N+H), atol=ATOL, rtol=0)
+    raw.block_ms[2] = 2*H*1000/CFG.sample_rate
+    late = sep.with_compute_slot(raw)
+    trace = late.trace[2]
+    assert trace["deadline_fallback"] and not trace["used_for_reinforcement"]
+    assert trace["compute_start"] == trace["last_required_input_sample"]+1
+    assert trace["compute_deadline"] == trace["emission_start"]
+    region = slice(trace["emission_start"], trace["emission_stop_exclusive"])
+    np.testing.assert_array_equal(reinforce(mix, late.objects, (3, 2))[region], mix[region])
+
+
 @pytest.mark.parametrize("method", ["MASK", "AUXIVA"])
 def test_prefix_invariance_including_transition(method):
     length = 14*H+97
@@ -68,6 +85,10 @@ def test_prefix_invariance_including_transition(method):
         np.testing.assert_allclose(modified.objects[:boundary], whole.objects[:boundary], rtol=0, atol=ATOL)
         assert ([r for r in modified.trace if r["emission_start"] < boundary]
                 == [r for r in whole.trace if r["emission_start"] < boundary])
+        # Treat compute availability as a fixed replay schedule in this test.
+        whole.block_ms[:] = modified.block_ms[:] = 0
+        first, second = sep.with_compute_slot(whole), sep.with_compute_slot(modified)
+        np.testing.assert_allclose(first.objects[:boundary], second.objects[:boundary], rtol=0, atol=ATOL)
 
 
 def test_initialization_one_attempt_and_no_retroactive_labels(monkeypatch):
@@ -174,7 +195,7 @@ def test_parity_with_official_evaluator(tmp_path, monkeypatch):
     estimates = tmp_path/"estimates"/scene.name
     estimates.mkdir(parents=True)
     a, b = rng.normal(scale=0.02, size=(2, 30_000, 2))
-    source_images = delayed(np.stack((a,b), axis=1), N)
+    source_images = delayed(np.stack((a,b), axis=1), N+H)
     for path, value in [(scene/"source_A.wav", a), (scene/"source_B.wav", b),
                         (estimates/"estimate_A.wav", source_images[:, 0]),
                         (estimates/"estimate_B.wav", source_images[:, 1])]:
@@ -183,7 +204,7 @@ def test_parity_with_official_evaluator(tmp_path, monkeypatch):
                     source_b_azimuth_deg=60)
     (scene/"scene.json").write_text(json.dumps(metadata))
     (estimates/"result.json").write_text(json.dumps(dict(
-        output_kind=sep.KINDS["AUXIVA"], model_revision="synthetic", delay_samples=N,
+        output_kind=sep.KINDS["AUXIVA"], model_revision="synthetic", delay_samples=N+H,
         sample_rate_hz=CFG.sample_rate)))
     config = SimpleNamespace(audio=SimpleNamespace(sample_rate_hz=CFG.sample_rate),
         attention=SimpleNamespace(sigma_deg=24., maximum_gain_db=10., head_yaw_mode="source_a"),

@@ -1,0 +1,34 @@
+[
+  {
+    "id": 32,
+    "name": "brian-jaes-lowlat128-cell",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\3c00e54db51f111ce97b14173c9f0c91a6ce5e16\\aar_pilot\\run.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\3c00e54db51f111ce97b14173c9f0c91a6ce5e16",
+    "args": "[\"--stage\", \"cell\", \"--timeout\", \"300\", \"--n-fft\", \"128\", \"--deadline-policy\", \"drop\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--ears\", \"F:\\\\EARS\", \"--sofa\", \"F:\\\\MMHR-HRIR\\\\KEMAR_s.sofa\", \"--source-manifest\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\ears-scenes-v2\\\\scenes.json\", \"--geometry\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\kemar-geometry-v2\\\\protocol.json\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-128\"]",
+    "state": "completed",
+    "created_at": "2026-12-07T18:59:48+00:00",
+    "started_at": "2026-12-07T18:59:50+00:00",
+    "ended_at": "2026-12-07T19:01:01+00:00",
+    "exit_code": 0,
+    "pid": 15312,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000032.log",
+    "detail": null
+  },
+  {
+    "id": 33,
+    "name": "brian-jaes-lowlat128-grid",
+    "python": "D:\\brian\\Python\\jaes\\mbstoi-venv\\Scripts\\python.exe",
+    "script": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\3c00e54db51f111ce97b14173c9f0c91a6ce5e16\\aar_pilot\\run.py",
+    "cwd": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\3c00e54db51f111ce97b14173c9f0c91a6ce5e16",
+    "args": "[\"--stage\", \"grid\", \"--dyads\", \"3\", \"--manifest-sha256\", \"de3d7abc58bcb934dc762a608d856213aad1bd2a8c8b9cd68d9b9a0fd0e27fee\", \"--timeout\", \"1100\", \"--n-fft\", \"128\", \"--deadline-policy\", \"drop\", \"--parent\", \"D:\\\\brian\\\\Python\\\\jaes\\\\tiresias_aar_benchmark\", \"--ears\", \"F:\\\\EARS\", \"--sofa\", \"F:\\\\MMHR-HRIR\\\\KEMAR_s.sofa\", \"--source-manifest\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\ears-scenes-v2\\\\scenes.json\", \"--geometry\", \"D:\\\\brian\\\\Python\\\\jaes\\\\runs\\\\kemar-geometry-v2\\\\protocol.json\", \"--output\", \"D:\\\\brian\\\\Python\\\\jaes\\\\brian-causal-aar-validation\\\\validation-lowlat-128\"]",
+    "state": "completed",
+    "created_at": "2026-12-07T19:01:27+00:00",
+    "started_at": "2026-12-07T19:01:28+00:00",
+    "ended_at": "2026-12-07T19:14:08+00:00",
+    "exit_code": 0,
+    "pid": 12096,
+    "log_path": "D:\\brian\\Python\\GpuQueue\\data\\logs\\job-000033.log",
+    "detail": null
+  }
+]

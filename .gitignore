@@ -20,3 +20,6 @@ paper/*.blg
 paper/*.pdf
 .local_jobs/
 telegram.json
+
+# Low-latency run: block timelines stay on the RTX (~2 MB each)
+runs/validation-lowlat-128/scenes/*/*/timeline.json

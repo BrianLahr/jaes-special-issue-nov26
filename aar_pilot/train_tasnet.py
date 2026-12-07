@@ -1,0 +1,206 @@
+"""Train NET-RAW or NET-SPATIAL for diagnostic-008 (resumable, hard wall-clock cap).
+
+Loss: negative SNR on both ears between the delivered stream (decoder output delayed by
+DELIVERY = 96 samples) and the clean, unshifted binaural target image delayed by exactly
+DELIVERY samples; no lag search. Hyperparameters are frozen in
+runs/diagnostic-008/PREREGISTRATION.md; the only difference between variants is --variant.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from aar_pilot.tasnet import DELIVERY, MIMOTasNet, count_parameters, receptive_seconds, snr_loss  # noqa: E402
+from aar_pilot.tasnet_data import SceneSampler, load_hrirs, speaker_split  # noqa: E402
+
+SEED = 20261207
+SMOKE = dict(n_basis=32, bottleneck=16, hidden=32, blocks=3, repeats=1)
+
+
+class Scenes(torch.utils.data.Dataset):
+    def __init__(self, sampler: SceneSampler, start: int, count: int):
+        self.sampler, self.start, self.count = sampler, start, count
+
+    def __len__(self):
+        return self.count
+
+    def __getitem__(self, i):
+        mixture, target, _ = self.sampler.scene(self.start + i)
+        return torch.from_numpy(mixture), torch.from_numpy(target)
+
+
+def worker_init(_):
+    torch.set_num_threads(1)
+
+
+def checksum(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def delivered_loss(model, mixture, target):
+    out = model.deliver(mixture)[..., DELIVERY:]
+    return snr_loss(out, target[..., :target.shape[-1] - DELIVERY])
+
+
+def save_atomic(obj, path: Path):
+    tmp = path.with_suffix(".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def train(args) -> None:
+    torch.manual_seed(SEED)
+    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
+    args.output.mkdir(parents=True, exist_ok=True)
+    split = speaker_split(args.scenes_manifest, args.validation_run_manifest)
+    hrirs = load_hrirs(args.sofa)
+    train_sampler = SceneSampler(args.ears, split["train"], hrirs, SEED)
+    val_sampler = SceneSampler(args.ears, split["internal_validation"], hrirs, SEED + 1)
+    model = MIMOTasNet(spatial=args.variant == "spatial", **(SMOKE if args.smoke else {})).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-5)
+    sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=3)
+    use_amp = device.type == "cuda" and not args.no_amp
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    state = dict(epoch=0, best=float("inf"), bad=0, elapsed_s=0.0, nonfinite=0)
+    last, best_path, log_path = args.output / "last.pt", args.output / "best.pt", args.output / "log.csv"
+    config = dict(variant=args.variant, smoke=args.smoke, seed=SEED, batch=args.batch, lr=args.lr,
+                  steps_per_epoch=args.steps_per_epoch, val_examples=args.val_examples,
+                  max_hours=args.max_hours, amp=use_amp, delivery_samples=DELIVERY,
+                  parameters=count_parameters(model), receptive_s=receptive_seconds(model),
+                  split=split, n_train_files=len(train_sampler.files),
+                  n_val_files=len(val_sampler.files), device=str(device),
+                  gpu=torch.cuda.get_device_name(0) if device.type == "cuda" else None,
+                  torch=torch.__version__)
+    if last.exists():
+        ckpt = torch.load(last, map_location=device, weights_only=False)
+        if ckpt["config"]["variant"] != args.variant or ckpt["config"]["smoke"] != args.smoke:
+            raise ValueError("checkpoint belongs to another configuration")
+        model.load_state_dict(ckpt["model"]); opt.load_state_dict(ckpt["opt"])
+        sched.load_state_dict(ckpt["sched"]); scaler.load_state_dict(ckpt["scaler"])
+        state = ckpt["state"]
+        print(f"resumed at epoch {state['epoch']} after {state['elapsed_s']/3600:.2f} h", flush=True)
+    (args.output / "config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
+    loader_args = dict(batch_size=args.batch, num_workers=args.workers, worker_init_fn=worker_init,
+                       pin_memory=device.type == "cuda", persistent_workers=False)
+    val_loader = torch.utils.data.DataLoader(Scenes(val_sampler, 0, args.val_examples),
+                                             shuffle=False, **loader_args)
+    budget = args.max_hours * 3600 - args.margin_s
+    started = time.perf_counter() - state["elapsed_s"]
+    new_log = not log_path.exists()
+    with log_path.open("a", newline="") as stream:
+        log = csv.writer(stream)
+        if new_log:
+            log.writerow(["epoch", "train_loss", "val_loss", "lr", "elapsed_s", "step_s", "nonfinite"])
+        stop = None
+        while stop is None:
+            epoch = state["epoch"]
+            first = epoch * args.steps_per_epoch * args.batch
+            loader = torch.utils.data.DataLoader(Scenes(train_sampler, first, args.steps_per_epoch * args.batch),
+                                                 shuffle=False, **loader_args)
+            model.train()
+            losses, t0 = [], time.perf_counter()
+            for mixture, target in loader:
+                if time.perf_counter() - started > budget:
+                    stop = "time budget"
+                    break
+                mixture, target = mixture.to(device, non_blocking=True), target.to(device, non_blocking=True)
+                with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+                    loss = delivered_loss(model, mixture, target)
+                if not torch.isfinite(loss):
+                    state["nonfinite"] += 1
+                    opt.zero_grad(set_to_none=True)
+                    continue
+                opt.zero_grad(set_to_none=True)
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+                scaler.step(opt)
+                scaler.update()
+                losses.append(float(loss.detach()))
+            if stop is not None and len(losses) < args.steps_per_epoch:
+                break  # partial epoch: keep the last complete checkpoint
+            step_s = (time.perf_counter() - t0) / max(len(losses), 1)
+            model.eval()
+            with torch.no_grad(), torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+                val = float(np.mean([float(delivered_loss(model, m.to(device), t.to(device)))
+                                     for m, t in val_loader]))
+            sched.step(val)
+            state["epoch"] = epoch + 1
+            state["elapsed_s"] = time.perf_counter() - started
+            improved = val < state["best"] - 1e-3
+            if improved:
+                state["best"], state["bad"] = val, 0
+            else:
+                state["bad"] += 1
+            log.writerow([epoch + 1, float(np.mean(losses)), val, opt.param_groups[0]["lr"],
+                          state["elapsed_s"], step_s, state["nonfinite"]])
+            stream.flush()
+            ckpt = dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
+                        scaler=scaler.state_dict(), state=state, config=config)
+            if improved:
+                save_atomic(dict(model=model.state_dict(), config=config, epoch=epoch + 1, val_loss=val),
+                            best_path)
+            save_atomic(ckpt, last)
+            print(f"epoch {epoch+1} train {np.mean(losses):.3f} val {val:.3f} step {step_s:.3f}s "
+                  f"elapsed {state['elapsed_s']/3600:.2f} h", flush=True)
+            if state["bad"] >= args.patience:
+                stop = "early stopping"
+            elif args.max_epochs and state["epoch"] >= args.max_epochs:
+                stop = "max epochs"
+    summary = dict(stop=stop, state=state, config=config,
+                   best_sha256=checksum(best_path) if best_path.exists() else None)
+    (args.output / "train_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(f"stopped: {stop}; best val {state['best']:.3f}", flush=True)
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--variant", choices=("raw", "spatial"), required=True)
+    p.add_argument("--ears", type=Path, required=True)
+    p.add_argument("--sofa", type=Path, required=True)
+    p.add_argument("--scenes-manifest", type=Path, required=True)
+    p.add_argument("--validation-run-manifest", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--max-hours", type=float, default=6.0)
+    p.add_argument("--margin-s", type=float, default=600.0, help="stop this early before the hard cap")
+    p.add_argument("--batch", type=int, default=8)
+    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--steps-per-epoch", type=int, default=1000)
+    p.add_argument("--val-examples", type=int, default=256)
+    p.add_argument("--patience", type=int, default=10)
+    p.add_argument("--max-epochs", type=int, default=0)
+    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--smoke", action="store_true", help="tiny model for pipeline tests only")
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--no-amp", action="store_true")
+    return p
+
+
+if __name__ == "__main__":
+    options = parser().parse_args()
+    flag = "JAES_TASNET_TIMED_SUBPROCESS"
+    if os.environ.get(flag) == "1":
+        train(options)
+    else:  # hard wall-clock cap for the whole variant, independent of the training loop
+        try:
+            subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]],
+                           env=os.environ | {flag: "1"}, check=True, timeout=options.max_hours * 3600)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            print(f"training job did not finish cleanly: {error}", file=sys.stderr, flush=True)
+            sys.exit(1)

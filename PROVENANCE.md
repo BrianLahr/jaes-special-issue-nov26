@@ -17,3 +17,12 @@ Para migração com história por caminho, usar `git filter-repo` ou `git subtre
 - Manifestos: `validation-001` = `642fb55b…612A` (captura de estimativas); `validation-002` = `a03c5785…98c3` (composição causal principal). Nenhum áudio ou dado de entrada foi commitado; hashes em `runs/validation-002/audio_sha256.json`.
 - Jobs GpuQueue #25 (célula), #26 (grade), #28 (retiming); #27 preservado como falha de checagem de proveniência. Metadados em `runs/validation-002/logs/jobs.json`.
 - Revisões posteriores usam bundle Git verificado + SCP e worktree destacado por SHA na RTX; o checkout colaborativo e o ponteiro de submódulo não são modificados.
+
+
+## Extensão diagnóstica de 07/12/2026
+
+- Código: `aar_pilot/diagnostics.py`, `aar_pilot/diagnose.py`, `aar_pilot/complementary.py`, `aar_pilot/summarize_diagnostics.py`, `aar_pilot/plot_diagnostics.py`, testes em `tests/test_diagnostics.py`. Revisões `6141520` (primeira submissão, job #29 falhou na importação antes de calcular) e `dee923f` (job #30, sucesso).
+- Sincronização RTX por bundle Git verificado + SCP e worktree destacado por SHA; o checkout colaborativo `tiresias_aar_benchmark@0cdbfaf` e o ponteiro de submódulo não foram modificados.
+- Job GpuQueue **#30** (`brian-jaes-causal-diag2`): 15:46:00 → 15:55:42 UTC, **580,5 s**, 130 chamadas MBSTOI (média 4,45 s, p95 4,61 s), exit 0. A varredura não foi estendida às 18 cenas (extrapolação 441 s vs margem 319 s).
+- Métrica oficial inalterada: `clarity.evaluator.mbstoi` 0.9.0 (`mbstoi.py` `b78439d9…a9fe`, `mbstoi_utils.py` `de19b280…6b644`). Paridade exata (erro 0) em cinco condições na cena `p090-p091_+060`.
+- Saídas em `runs/diagnostic-001/` (JSON/CSV/figuras); áudio, EARS, KEMAR e SOFA permanecem fora do Git, na RTX, com hashes em `runs/validation-002/audio_sha256.json`.

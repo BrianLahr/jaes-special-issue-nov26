@@ -1,0 +1,94 @@
+{
+  "case_id": "p092-p093_-060",
+  "dyad_index": 2,
+  "separation_deg": 60,
+  "side": -1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "delay_samples": 768,
+  "UNPROC": 0.7331112178183621,
+  "points": [
+    {
+      "nominal_ms": 0.0,
+      "delay_samples": 0,
+      "effective_ms": 0.0,
+      "Q": 0.8560246413302227,
+      "benefit_vs_unproc": 0.12291342351186063,
+      "reused_from": "frozen ORACLE0"
+    },
+    {
+      "nominal_ms": 0.5,
+      "delay_samples": 22,
+      "effective_ms": 0.4988662131519274,
+      "Q": 0.8309054100644044,
+      "benefit_vs_unproc": 0.09779419224604236,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 1.0,
+      "delay_samples": 44,
+      "effective_ms": 0.9977324263038548,
+      "Q": 0.8225154881205613,
+      "benefit_vs_unproc": 0.08940427030219922,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 2.0,
+      "delay_samples": 88,
+      "effective_ms": 1.9954648526077097,
+      "Q": 0.8023101171545165,
+      "benefit_vs_unproc": 0.06919889933615442,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 3.0,
+      "delay_samples": 132,
+      "effective_ms": 2.993197278911565,
+      "Q": 0.7837629167730638,
+      "benefit_vs_unproc": 0.050651698954701674,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 4.0,
+      "delay_samples": 176,
+      "effective_ms": 3.9909297052154193,
+      "Q": 0.7834622486733896,
+      "benefit_vs_unproc": 0.05035103085502757,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 5.8,
+      "delay_samples": 256,
+      "effective_ms": 5.804988662131519,
+      "Q": 0.7421153149152359,
+      "benefit_vs_unproc": 0.009004097096873775,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 8.0,
+      "delay_samples": 353,
+      "effective_ms": 8.004535147392291,
+      "Q": 0.7189563827339274,
+      "benefit_vs_unproc": -0.014154835084434714,
+      "reused_from": null
+    },
+    {
+      "nominal_ms": 11.61,
+      "delay_samples": 512,
+      "effective_ms": 11.609977324263038,
+      "Q": 0.6865794218416201,
+      "benefit_vs_unproc": -0.04653179597674195,
+      "reused_from": "validation-001 ORACLE_D_512"
+    },
+    {
+      "nominal_ms": 17.415,
+      "delay_samples": 768,
+      "effective_ms": 17.41496598639456,
+      "Q": 0.6241165305475749,
+      "benefit_vs_unproc": -0.1089946872707872,
+      "reused_from": "frozen ORACLE_D_768"
+    }
+  ]
+}

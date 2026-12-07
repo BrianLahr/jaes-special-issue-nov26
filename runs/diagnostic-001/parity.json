@@ -1,0 +1,32 @@
+{
+  "case_id": "p090-p091_+060",
+  "dyad_index": 1,
+  "separation_deg": 60,
+  "side": 1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "delay_samples": 768,
+  "UNPROC": {
+    "record": 0.7795388668637405,
+    "recomputed": 0.7795388668637405
+  },
+  "ORACLE0": {
+    "record": 0.9127013847513795,
+    "recomputed": 0.9127013847513795
+  },
+  "ORACLE_D": {
+    "record": 0.6170642797487788,
+    "recomputed": 0.6170642797487788
+  },
+  "MASK": {
+    "record": 0.5957121667984085,
+    "recomputed": 0.5957121667984085
+  },
+  "AUXIVA": {
+    "record": 0.6362730385561381,
+    "recomputed": 0.6362730385561381
+  },
+  "max_abs_error": 0.0
+}

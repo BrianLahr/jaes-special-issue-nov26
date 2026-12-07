@@ -1,0 +1,33 @@
+{
+  "case_id": "p092-p093_-060",
+  "dyad_index": 2,
+  "separation_deg": 60,
+  "side": -1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "delay_samples": 768,
+  "gain_a_linear": 3.1622776601683795,
+  "gain_b_linear": 1.051736208943039,
+  "gain_a_db": 10.0,
+  "gain_b_db": 0.4381365194292477,
+  "reinforcement_a_linear": 2.1622776601683795,
+  "reinforcement_b_linear": 0.0517362089430391,
+  "reinforcement_a_db": 6.698229227464607,
+  "reinforcement_b_db": -25.724107962115006,
+  "controls": {
+    "self_reference": 1.0,
+    "global_delay_uncompensated": 0.7113500208466305,
+    "global_delay_compensated": 1.0,
+    "unit_gain_direct": 0.7331112178183621,
+    "target_echo_unit": 0.7936620524162529,
+    "target_echo_weighted": 0.7314568452255391,
+    "target_plus_interferer_echo": 0.6245176279229199,
+    "oracle0_no_b_reinforcement": 0.859958682270268,
+    "oracle0": 0.8560246413302227,
+    "oracle_d": 0.6241165305475749,
+    "unproc": 0.7331112178183621,
+    "unit_gain_matches_unproc": true
+  }
+}

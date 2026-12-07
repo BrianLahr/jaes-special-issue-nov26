@@ -1,0 +1,26 @@
+{
+  "case_id": "p094-p095_+060",
+  "dyad_index": 3,
+  "separation_deg": 60,
+  "side": 1,
+  "gains": [
+    3.1622776601683795,
+    1.051736208943039
+  ],
+  "method": "AUXIVA",
+  "delay_samples": 768,
+  "gain_a_linear": 3.1622776601683795,
+  "gain_b_linear": 1.051736208943039,
+  "Q_oracle_d": 0.6425963211430153,
+  "Q_gated": 0.6939818366945362,
+  "Q_proc": 0.6871915079420119,
+  "gate_fraction": 0.6656323375083992,
+  "fallback_fraction": 0.33436766249160077,
+  "first_active_sample": 88576,
+  "last_active_stop": 264906,
+  "n_active_intervals": 1,
+  "L_gate": -0.05138551555152082,
+  "L_est": 0.006790328752524277,
+  "L_residual": -0.044595186798996544,
+  "closure_error": 0.0
+}

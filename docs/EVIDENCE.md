@@ -15,3 +15,18 @@
 | Separação alinhada foi positiva: ΔSI-SDR +10,2/+9,4 dB (AuxIVA) e +6,8/+6,9 dB (máscara) | `runs/validation-002/contrastes.csv`, métricas secundárias | Diagnóstico alinhado; não explica sozinho o efeito final do AAR |
 
 Os notebooks importados contêm zero células de saída salvas; indicadores acima não são extraídos de resultados arquivados aqui. Adicionar apenas evidência com configuração, IDs, hashes, referência, falhas, plataforma e script de geração. O piloto causal de 07/12 é a primeira evidência deste repositório com manifesto congelado, IDs de job, hashes, traços de bloco e figuras reproduzíveis; continua exploratório.
+
+
+## Extensão diagnóstica de 07/12/2026 (`runs/diagnostic-001/`)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| A métrica usada é íntegra: referência contra si = 1,0, atraso comum compensado = 1,0 e mistura unitária idêntica ao `UNPROC` (erro 0) | `runs/diagnostic-001/parity.json`, `controls/*.json` | 6 cenas balanceadas de 60°; `pyclarity 0.9.0`, sem modificação |
+| A degradação persiste após os controles: `ORACLE-D − UNPROC = −0,121`; máscara −0,151 e AuxIVA −0,110 vs `UNPROC` | `runs/diagnostic-001/tables/summary.json`; `gated.csv` | 18 cenas pareadas; exploratório, sem IC |
+| O benefício do oráculo cruza zero em ≈5,5–6 ms: +0,121 a 0 ms, +0,041 a 4 ms, +0,003 a 5,8 ms, −0,033 a 8 ms, −0,146 a 17,4 ms | `runs/diagnostic-001/tables/sweep_summary.csv`; figura 1 | Varredura em 6 cenas de 60°; não se assume monotonicidade |
+| O eco ponderado do alvo (+6,7 dB, sem interferente) derruba o MBSTOI de 0,773 para 0,707; reforçar só o interferente é neutro | `controls/*.json`; `complementary.csv` | Controle físico do comb filtering, não percepção |
+| O `L_gate + L_est = L_residual` fecha com erro 0 em todas as cenas | `runs/diagnostic-001/gated/*.json` | 36 decomposições (18 × 2 métodos) |
+| O fallback da AuxIVA é 33,44% fixo (primeiros ≈2,01 s) e **melhora** o MBSTOI em 0,024; o estimador custa 0,013; líquido −0,010 vs oráculo atrasado | `runs/diagnostic-001/gated.csv`; `tables/summary.json` | 18 cenas; fallback é protetor, não causa |
+| STOI e LSD concordam qualitativamente: `ORACLE-D` abaixo de `UNPROC`; LSD cresce com o atraso | `runs/diagnostic-001/tables/complementary.csv`, `target_echo_sweep.csv` | `pystoi` local; LSD é diagnóstico, não métrica perceptual validada |
+
+Não executar a campanha definitiva com a linha do tempo atual. A região promissora (≤≈5,8 ms) exige hop/frame menores que o piso de 512 amostras da pipeline; é mudança de projeto a testar em piloto dedicado, não ajuste de análise.

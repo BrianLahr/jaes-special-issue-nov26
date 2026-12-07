@@ -1,0 +1,150 @@
+{
+  "input_render_sha256": "5b9f570cc0739c0ee1467c05c1d585718a030c6cb4f3930f677bdf8d2037bc26",
+  "input_wav_sha256": {
+    "source_A": "64e664b3b10d5b2f6d070d772a8e3a099cee68887bbc40156ef20cfad537bfdc",
+    "source_B": "6b565b6387c9c153ed2f48de8a203b0b557c784bb34edac4c713d30d0c4bb2b9",
+    "direct": "072ee911dbc978fc1202bb8302a42be0fb18741bff18523dc4ed489bd1935e14"
+  },
+  "implementation_sha256": {
+    "engines": "53fe89d10991c1d8759f756cfc2dae7dea578d0332a9dcf2f0426f01575f0878",
+    "runner": "39553dd9c6d4ae944a485362aa278e6b3cadeb06b7933eab02f26ab1b8e0538f"
+  },
+  "sofa_sha256": "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd",
+  "scene_id": "v2-validation-p090-p091",
+  "geometry_id": "g105_075",
+  "input_audio_samples": 264901,
+  "n_fft": 512,
+  "hop": 256,
+  "sample_rate_hz": 44100,
+  "streaming_delay_samples": 256,
+  "calibration_prefix_samples": 88320,
+  "scored_output_samples": [
+    92986,
+    260747
+  ],
+  "receiver_indices_LR": [
+    0,
+    1
+  ],
+  "methods": {
+    "spatial_mask": {
+      "component_for_source_A_B": [
+        0,
+        1
+      ],
+      "identity_diagnostic": {
+        "component_0": "A",
+        "component_1": "B",
+        "assignment": "HRIR-prototype mask, fixed before input"
+      },
+      "scores": {
+        "A": {
+          "L": {
+            "input_si_sdr_dB": 2.2988404890610843,
+            "output_si_sdr_dB": 8.256809652971928,
+            "delta_si_sdr_dB": 5.957969163910843
+          },
+          "R": {
+            "input_si_sdr_dB": -4.766695010334407,
+            "output_si_sdr_dB": 4.272948476377792,
+            "delta_si_sdr_dB": 9.039643486712198
+          }
+        },
+        "B": {
+          "L": {
+            "input_si_sdr_dB": -2.6647427395746828,
+            "output_si_sdr_dB": 3.990245037745863,
+            "delta_si_sdr_dB": 6.654987777320546
+          },
+          "R": {
+            "input_si_sdr_dB": 4.5467849490680505,
+            "output_si_sdr_dB": 9.856346841637869,
+            "delta_si_sdr_dB": 5.3095618925698185
+          }
+        }
+      },
+      "reconstruction_max_abs_error": 2.0816681711721685e-17,
+      "processing_ms_p50_p95_p99_max": [
+        0.1311,
+        0.14384,
+        0.1663,
+        0.2518
+      ],
+      "hop_deadline_ms": 5.804988662131519,
+      "overrun_fraction": 0.0,
+      "runtime_includes_setup": false,
+      "parameters": {
+        "sigma_ild_db": 6.0,
+        "sigma_ipd_rad": 0.9,
+        "temperature": 1.0,
+        "mask_floor": 0.03,
+        "smoothing": 0.5
+      }
+    },
+    "online_auxiva_ip": {
+      "component_for_source_A_B": [
+        0,
+        1
+      ],
+      "identity_diagnostic": {
+        "expected_LR_dB_A_B": [
+          8.686401503219143,
+          -7.007054506258169
+        ],
+        "observed_LR_dB_component_0_1": [
+          4.944729282473699,
+          -6.162948224532029
+        ],
+        "assignment_costs_dB_identity_swap": [
+          4.585778502471584,
+          26.80113351648304
+        ],
+        "margin_dB": 22.215355014011458
+      },
+      "scores": {
+        "A": {
+          "L": {
+            "input_si_sdr_dB": 2.2988404890610843,
+            "output_si_sdr_dB": 10.155442026684192,
+            "delta_si_sdr_dB": 7.856601537623107
+          },
+          "R": {
+            "input_si_sdr_dB": -4.766695010334407,
+            "output_si_sdr_dB": 8.774101524731684,
+            "delta_si_sdr_dB": 13.54079653506609
+          }
+        },
+        "B": {
+          "L": {
+            "input_si_sdr_dB": -2.6647427395746828,
+            "output_si_sdr_dB": 7.6446583865579285,
+            "delta_si_sdr_dB": 10.309401126132611
+          },
+          "R": {
+            "input_si_sdr_dB": 4.5467849490680505,
+            "output_si_sdr_dB": 13.684931081479391,
+            "delta_si_sdr_dB": 9.13814613241134
+          }
+        }
+      },
+      "reconstruction_max_abs_error": 2.0816681711721685e-17,
+      "processing_ms_p50_p95_p99_max": [
+        0.1981,
+        0.7048,
+        1.1537760000000037,
+        1.2702
+      ],
+      "hop_deadline_ms": 5.804988662131519,
+      "overrun_fraction": 0.0,
+      "runtime_includes_setup": false,
+      "rejected_updates": 0,
+      "parameters": {
+        "beta": 0.98,
+        "update_every": 4,
+        "warmup_frames": 20,
+        "identity_min_margin_dB": 1.0
+      }
+    }
+  },
+  "limitations": "One validation preflight, no AAR output or moving head. Mask uses known source HRIRs; AuxIVA is blind except HRIR-based component labeling. Ambiguous labels have null target scores. Block timings on this Python host do not prove real-time operation."
+}

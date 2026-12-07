@@ -1,0 +1,122 @@
+"""Causal output adapter for the recovered 2026-12-03 engines."""
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter_ns
+
+import numpy as np
+
+RECOVERED = Path(__file__).resolve().parents[1] / "provenance" / "rtx-20261203"
+sys.path.insert(0, str(RECOVERED))
+from jaes_causal_separators import (  # noqa: E402
+    OnlineAuxIVA, SpatialMask, StreamingConfig, assign_by_spatial_templates, hrir_templates,
+)
+
+CONFIG = StreamingConfig(n_fft=512, hop=256, sample_rate=44100)
+MASK_PARAMETERS = dict(sigma_ild_db=6.0, sigma_ipd_rad=0.9, temperature=1.0,
+                       floor=0.03, smoothing=0.5)
+IVA_PARAMETERS = dict(beta=0.98, update_every=4, warmup_frames=20)
+MARGIN_DB = 1.0
+CALIBRATION_SECONDS = 2.0
+KINDS = {
+    "MASK": "complementary_binaural_source_estimates",
+    "AUXIVA": "independent_binaural_source_estimates",
+}
+
+
+@dataclass
+class Separation:
+    objects: np.ndarray
+    trace: list[dict]
+    first_available_sample: int | None
+    identity_decision: dict
+    block_ms: np.ndarray
+    rejected_updates: int
+    delay_samples: int
+
+
+def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
+             config: StreamingConfig = CONFIG, calibration_seconds: float = CALIBRATION_SECONDS
+             ) -> Separation:
+    """Run the existing engines without future data or access to clean references.
+
+    The block ending at receive index e-1 can start playing at e in the
+    idealized schedule. The engine emits nominal frame start e-N, so writes
+    are scheduled N samples later, including the block collection time.
+    Availability is recorded on the same clock as the unprocessed direct path.
+    """
+    mixture = np.asarray(mixture, dtype=np.float64)
+    if (mixture.ndim != 2 or mixture.shape[1] != 2 or not len(mixture)
+            or not np.isfinite(mixture).all()):
+        raise ValueError("expected finite nonempty binaural mixture")
+    if calibration_seconds <= 0:
+        raise ValueError("calibration must be positive")
+    hop = config.hop
+    calibration_end = int(np.ceil(calibration_seconds * config.sample_rate / hop)) * hop
+    if method == "MASK":
+        engine = SpatialMask(config, templates, **MASK_PARAMETERS)
+        order = (0, 1)
+        decision = {"status": "template_order", "decision_sample": 0}
+    elif method == "AUXIVA":
+        engine = OnlineAuxIVA(config, **IVA_PARAMETERS)
+        order = None
+        decision = {"status": "prefix_incomplete", "decision_sample": None}
+    else:
+        raise ValueError(f"unknown method: {method}")
+
+    output = np.zeros((len(mixture), 2, 2), dtype=np.float64)
+    first_available = None
+    trace, times = [], []
+    observed_nonzero = False
+    for start in range(0, len(mixture), hop):
+        end = start + hop
+        actual_end = min(end, len(mixture))
+        chunk = mixture[start:actual_end]
+        block = np.pad(chunk, ((0, end - actual_end), (0, 0))) if actual_end < end else chunk
+        tick = perf_counter_ns()
+        images = engine.push(block)
+        if method == "AUXIVA" and end <= calibration_end:
+            observed_nonzero = observed_nonzero or bool(np.any(chunk))
+            if end == calibration_end and actual_end == end:
+                if observed_nonzero:
+                    order, data = assign_by_spatial_templates(engine.mixing_matrix(), templates, MARGIN_DB)
+                    decision.update(data, status="assigned" if order else "ambiguous")
+                else:
+                    decision["status"] = "silent_prefix"
+                decision["decision_sample"] = end
+        stop = min(end + hop, len(mixture))
+        nominal_start = start - config.delay_samples
+        active = nominal_start >= 0 and order is not None and end < stop
+        if active:
+            if first_available is None:
+                first_available = end
+            output[end:stop] = images[:stop-end, order, :]
+        times.append((perf_counter_ns() - tick) / 1e6)
+        trace.append(dict(receive_start=start, receive_stop_exclusive=actual_end,
+                          last_required_input_sample=end-1, emission_start=end,
+                          nominal_start=nominal_start, nominal_stop_exclusive=nominal_start+hop,
+                          emission_stop_exclusive=max(end, stop), used_for_reinforcement=active,
+                          components_for_A_B=order if active else None))
+    if not np.isfinite(output).all():
+        raise ValueError("nonfinite separation output")
+    return Separation(output, trace, first_available, decision, np.asarray(times),
+                      getattr(engine, "rejected_updates", 0), config.n_fft)
+
+
+def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
+                method: str) -> Separation:
+    """Adapter intentionally opens only mixture.wav and uses measured head coordinates."""
+    import soundfile as sf
+
+    mixture, rate = sf.read(directory / "mixture.wav", dtype="float64", always_2d=True)
+    if rate != CONFIG.sample_rate or metadata["receiver_indices_LR"] != spatial["receiver_indices_LR"]:
+        raise ValueError("unexpected scene sample rate or receiver order")
+    positions = {p["azimuth_deg"]: p["sofa_position_index"] for p in spatial["source_positions"]}
+    a, b = metadata["head_relative_sources"]
+    for source in (a, b):
+        if positions[source["azimuth_deg"]] != source["sofa_position_index"]:
+            raise ValueError("direction does not match frozen head-relative measurement index")
+    templates = hrir_templates(hrirs[a["azimuth_deg"]], hrirs[b["azimuth_deg"]], CONFIG.n_fft)
+    return separate(mixture, templates, method)

@@ -1,6 +1,6 @@
 # Carta de projeto: requisitos de AAR binaural em tempo real para aparelhos open-fit
 
-Versão de 07/12/2026, construída a partir dos diagnostics 006 e 007 (oráculo + separadores reais, MBSTOI, 18 cenas de validação, anecoico, KEMAR). É exploratória e precisa ser confirmada em díades novas e com HASPI. Os campos pendentes indicam o diagnóstico que vai preenchê-los.
+Versão de 07/12/2026, construída a partir dos diagnostics 006, 007 e 009 (oráculo + separadores reais, MBSTOI, 18 cenas de validação, anecoico, KEMAR). É exploratória e precisa ser confirmada em díades novas e com HASPI. Os campos pendentes indicam o diagnóstico que vai preenchê-los.
 
 ## 1. Latência do ramo de reforço (D, entrada → saída do reforço)
 
@@ -39,4 +39,15 @@ Versão de 07/12/2026, construída a partir dos diagnostics 006 e 007 (oráculo 
 
 ## 4. Rastreamento da cabeça (erro de direção do template)
 
-Pendente: diagnostic-009 (MASK 64/32 com template de A deslocado 4° e 10° na direção de B). Ele dará o erro angular admissível δ_max. Com a latência do controle (IMU → ganho/template), isso se traduz em velocidade/aceleração angular máxima da cabeça.
+Diagnostic-009: MASK 64/32 com o template de A deslocado δ na direção de B, estático.
+
+| G | B em δ = 0 / 4° / 10° | δ_max (média e 3 díades > 0) | δ_max estrito |
+| --- | --- | --- | --- |
+| 10 dB | −0,014 / −0,015 / −0,020 | não definido (falha já em 0) | — |
+| 12,6 dB | +0,014 / +0,012 / +0,007 | ≥ 10° | 4° |
+| 14,5 dB | +0,024 / +0,021 / +0,016 | ≥ 10° | 4° |
+| 17,5 dB | +0,031 / +0,028 / +0,022 | ≥ 10° | ≥ 10° |
+
+- O custo cresce com δ e concentra-se na separação de 20°: −0,019 em 10° e 14,5 dB, contra −0,003 em 60° e 120°.
+- Na MASK, **10° de erro custa menos que uma janela a mais de latência** (−0,008 contra −0,018 de 2,18 para 4,35 ms em 14,5 dB). O rastreamento é um requisito mais folgado que a latência.
+- **Tradução (ilustração):** com latência de controle τ, δ = ω·τ. Com τ = 20 ms e δ ≤ 10°, ω ≤ 500°/s. A aceleração máxima depende do preditor de rastreamento e fica para um teste com trajetória.

@@ -1,0 +1,4 @@
+[GpuQueue] job=61 start=2026-12-07T22:00:03+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\8afe7c632470f9edd31d010804240b05b475337c
+p090-p091_-020 valid; elapsed_s=46.933
+manifest_sha256=58b7b3cbfc5a09daab9f1aea9d0de628a46b83423e15d4463ec35be06c3616ef elapsed_total_s=55.638
+[GpuQueue] end=2026-12-07T22:01:02+00:00 exit=0

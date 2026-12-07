@@ -64,3 +64,14 @@ Não executar a campanha definitiva com a linha do tempo atual. A região promis
 | Em D=4,354 ms, a máscara passa de −0,031 (0/18) em λ=1 a +0,006 (13/18) em λ=2 e +0,016 (18/18, 3 díades) em λ=3; só reforço dá +0,026 (18/18) | `tables/summary_by_lambda.csv`, `reinforcement_only.csv`; figura 1 | λ ≥ 2 excede a política de +10 dB; condição offline |
 | A AuxIVA fica em platô ≈0 em D=192 (−0,010 … −0,000); metade de L_res é L_gate (0,47 em λ=1), e a cena com troca de identidade piora com λ (até −0,301) | `tables/decomposition.csv`, `contrasts_by_case.csv` | Gate de calibração e identidade limitam; λ não resolve |
 | Em D=17,415 ms nenhum λ ∈ [0,5; 4] torna oráculo ou separadores positivos; os separadores pioram com λ | `summary_by_lambda.csv` | Inclui sensibilidade do MBSTOI à latência pura: oráculo só reforço −0,069 |
+
+## 64/32 e mapa B(D, λ) de 07/12/2026 (`runs/validation-lowlat-64/`, `runs/diagnostic-004/`, pré-registrado)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| 64/32: D=96 (2,177 ms), L_delay 0,062; B em λ=1: AuxIVA −0,010 (6/18), máscara −0,014 (2/18) | `runs/validation-lowlat-64/contrastes.csv`, `ANALYSIS.md` | Overruns ativos ≤ 0,02 %; variante `keep` dispensada |
+| Máscara em D=96 é positiva em 18/18 cenas e nas 3 díades a partir de λ=1,5 (+0,014), chegando a +0,033 em λ=4 | `runs/diagnostic-004/tables/summary_by_lambda.csv` | λ ≥ 1,5 excede a política de +10 dB |
+| O λ mínimo para 18/18 com a máscara cai com a latência: ≈1,5 (2,18 ms), ≈3 (4,35 ms), nenhum (17,4 ms) | `tables/surface_B_D_lambda.csv`; `fig_central_B_latency_lambda` | 3 latências; MBSTOI único |
+| A AuxIVA não se beneficia de λ em D=96 (máximo −0,008 em λ=1,5; −0,024 em λ=4) | `summary_by_lambda.csv`, `decomposition.csv` | L_gate/L_res = 0,41; L_est cresce com λ |
+| Deriva de permutação da AuxIVA: 2 cenas da díade 3 (`p094-p095_-060`, `-120`) ficam ~3 s no falante errado após decisão confiante (10–20 dB) | `runs/validation-lowlat-64/records/*.json` (margens por janela) | Um rótulo fixo aos 2 s não corrige; requer salvaguarda causal |
+| `endpoints.csv` (1566 linhas, D ∈ {0, 96, 192, 768}) para comparação com pipeline independente | `runs/diagnostic-004/endpoints.csv` | Sem interpretação |

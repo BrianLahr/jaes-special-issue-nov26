@@ -22,12 +22,13 @@ COLORS = {"ORACLE0": "#555555", "ORACLE_D": "#1f4e79", "ORACLE_D_GATED": "#6a9bc
 LABELS = {"ORACLE0": "Oráculo D=0", "ORACLE_D": "Oráculo atrasado",
           "ORACLE_D_GATED": "Oráculo atrasado c/ gate AuxIVA",
           "MASK": "Máscara STFT", "AUXIVA": "AuxIVA online"}
-MS = {192: 4.354, 768: 17.415}
+MS = {96: 2.177, 192: 4.354, 768: 17.415}
+DELAYS = (192, 768)
 
 
-def load(diag: Path) -> pd.DataFrame:
+def load(diag: Path, delays=None) -> pd.DataFrame:
     frames = []
-    for delay in (192, 768):
+    for delay in (delays or DELAYS):
         rows = json.loads((diag/f"D{delay}"/"scores.json").read_text(encoding="utf-8"))["rows"]
         frame = pd.DataFrame(rows)
         frame["scale"] = pd.to_numeric(frame["scale"].astype(str).replace("inf", "inf"), errors="raise")
@@ -97,7 +98,7 @@ def only_table(scores: pd.DataFrame) -> pd.DataFrame:
 def level_table(scores: pd.DataFrame) -> pd.DataFrame:
     level = scores[scores["factor"] != 1.0]
     base = scores[(scores["factor"] == 1.0) & (scores["condition"] == "AUXIVA")
-                  & (scores["scale"] == 2.0) & (scores["delay_samples"] == 192)]
+                  & (scores["scale"] == 2.0) & (scores["delay_samples"] == min(scores["delay_samples"]))]
     base = base.set_index("case_id")["Q"]
     out = level[["case_id", "factor", "Q"]].copy()
     out["Q_factor_1"] = out["case_id"].map(base)
@@ -112,8 +113,9 @@ def save(fig, output: Path, stem: str) -> None:
 
 
 def fig_benefit(summary: pd.DataFrame, only: pd.DataFrame, wide: pd.DataFrame, output: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
-    for ax, delay in zip(axes, (192, 768)):
+    fig, axes = plt.subplots(1, len(DELAYS), figsize=(5.5*len(DELAYS), 4.2), sharey=True, squeeze=False)
+    axes = axes[0]
+    for ax, delay in zip(np.atleast_1d(axes), DELAYS):
         cell = summary[summary["delay_samples"] == delay]
         for name in ("ORACLE0", "ORACLE_D", "ORACLE_D_GATED", "MASK", "AUXIVA"):
             rows = cell[cell["condition"] == name].sort_values("scale")
@@ -135,15 +137,16 @@ def fig_benefit(summary: pd.DataFrame, only: pd.DataFrame, wide: pd.DataFrame, o
         ax.set_title(f"D = {delay} amostras ({MS[delay]:.3f} ms)".replace(".", ","))
         ax.grid(alpha=0.25)
     axes[0].set_ylabel("B = ΔMBSTOI vs. não processado (média de 18 cenas)")
-    axes[1].legend(fontsize=7.5, loc="lower left")
+    axes[-1].legend(fontsize=7.5, loc="lower left")
     fig.suptitle("Benefício em função de λ: oráculo × separadores reais (linhas finas = díades)",
                  fontsize=10)
     save(fig, output, "fig1_B_vs_lambda")
 
 
 def fig_decomposition(decomp: pd.DataFrame, output: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
-    for ax, delay in zip(axes, (192, 768)):
+    fig, axes = plt.subplots(1, len(DELAYS), figsize=(5.5*len(DELAYS), 4), sharey=True, squeeze=False)
+    axes = axes[0]
+    for ax, delay in zip(np.atleast_1d(axes), DELAYS):
         rows = decomp[decomp["delay_samples"] == delay].sort_values("scale")
         for column, color, label in (("L_delay", "#1f4e79", "L_delay (atraso, oráculo)"),
                                      ("L_gate", "#6a9bc3", "L_gate (calibração sem reforço)"),
@@ -164,22 +167,24 @@ def fig_angles(summary: pd.DataFrame, output: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     styles = {20: "-", 60: "--", 120: ":"}
     for ax, method in zip(axes, ("AUXIVA", "MASK")):
-        cell = summary[(summary["delay_samples"] == 192) & (summary["condition"] == method)]
+        cell = summary[(summary["delay_samples"] == min(DELAYS)) & (summary["condition"] == method)]
         cell = cell.sort_values("scale")
         for degree in (20, 60, 120):
             ax.plot(cell["scale"], cell[f"deg_{degree}"], ls=styles[degree], marker="o",
                     color=COLORS[method], label=f"{degree}°")
         ax.axhline(0, color="black", lw=0.8)
-        ax.set_title(f"{LABELS[method]}, D = 192")
+        ax.set_title(f"{LABELS[method]}, D = {min(DELAYS)}")
         ax.set_xlabel("λ")
         ax.grid(alpha=0.25)
         ax.legend(fontsize=8)
     axes[0].set_ylabel("B médio por ângulo (6 cenas)")
-    save(fig, output, "fig3_B_by_angle_d192")
+    save(fig, output, f"fig3_B_by_angle_d{min(DELAYS)}")
 
 
 def main(args: argparse.Namespace) -> None:
     diag = args.diag
+    global DELAYS
+    DELAYS = tuple(args.delays)
     scores = load(diag)
     wide, closure = contrasts(scores)
     summary = summaries(wide)
@@ -210,5 +215,6 @@ def main(args: argparse.Namespace) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--delays", type=int, nargs="+", default=[192, 768])
     parser.add_argument("--diag", type=Path, default=Path(__file__).resolve().parents[1]/"runs"/"diagnostic-003")
     main(parser.parse_args())

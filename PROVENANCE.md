@@ -47,3 +47,10 @@ Para migração com história por caminho, usar `git filter-repo` ou `git subtre
 - Pré-registro commitado antes dos escores (`4663ca1`). Código `aar_pilot/diagnose_lambda_real.py` e testes `tests/test_lambda_real.py` (`0f046aa`); relatório `aar_pilot/report_lambda_real.py`.
 - Jobs GpuQueue **#34** (D=192, 600 chamadas, 351 s) e **#37** (D=768, 486 chamadas, 289 s), exit 0, 12 processos de CPU. **#35/#36** falharam por erro de caminho na submissão (`--diag001`), sem gerar saída.
 - Métrica oficial inalterada (`clarity.evaluator.mbstoi`, pyclarity no `mbstoi-venv`). Nenhum separador reexecutado e nenhum áudio commitado. As entradas foram verificadas por SHA256 contra os records.
+
+## 64/32 e λ em D=96 (diagnostic-004) de 07/12/2026
+
+- Pré-registro `30404be`, publicado no GitHub antes dos escores. Código `5cd4de9` (permite `--delay 96` com hash de manifesto explícito); relatórios `aar_pilot/report_lambda_real.py --delays` e `aar_pilot/report_lambda_latency.py`.
+- Jobs GpuQueue **#38** (célula 64/32, 56 s), **#40** (grade, 465 s) e **#41** (λ em D=96, 600 chamadas, 345 s), todos exit 0. **#39** falhou na hora (argumentos truncados no script de submissão), sem saída. Manifesto `9ebb9c6b…aa4f4`.
+- Na primeira preparação, um erro de escape criou um worktree chamado literalmente `..$SHA` no clone de bundles da RTX. Ele foi removido e recriado por SHA antes de qualquer execução.
+- C1 72/72 bit a bit; C2 ΔQ=0; ORACLE0 de D=96 idêntico ao de D=192 (108/108). Nenhum áudio nem timeline commitados.

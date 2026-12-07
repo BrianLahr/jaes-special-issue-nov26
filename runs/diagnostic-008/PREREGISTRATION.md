@@ -104,6 +104,11 @@ Mudanças:
 2. As 256 cenas da validação interna são renderizadas uma vez e ficam na memória.
 3. 12 workers (antes 6) e prefetch 4. A partida dos loaders conta no orçamento de 6 h.
 
+Verificação (smoke2, job #73, NET-SPATIAL, 2 épocas de 150 passos, código 33bef63):
+
+- 0,65 a 0,70 s por passo, com a GPU a 97%. A partida (validação renderizada e workers) custa ~100 s, uma vez só.
+- Estimativa: ~12 min por época de 1000 passos. Em 5 h 50 min, ≈ 29 a 31 épocas (NET-SPATIAL) e um pouco mais na NET-RAW, ou seja, ≈ 240 mil cenas de 4 s por variante.
+
 ## Limites
 
 - Anecoico, uma HRTF (KEMAR) e o alvo sempre à frente, como no protocolo.

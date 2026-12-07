@@ -1,0 +1,125 @@
+{
+  "method": "MASK",
+  "output_kind": "complementary_binaural_source_estimates",
+  "model_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+  "inference_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+  "input_sha256": {
+    "mixture": "b4aaadb7183f1d78a0a6acac2ec783bc964574f40a492ada74534998cc878019",
+    "sofa": "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd",
+    "ears_A": "daa7e53c96d58fe61fd488bd98072dfcd7944cd6bb9c7886a2f5a0a86048577f",
+    "ears_B": "78f38fcc68b75a905062614def6a3d99f1e796a13213622a372cd8d5da5d5a12"
+  },
+  "source_images_sha256": {
+    "estimate_A.wav": "6a668720534aeb041eca228a22b690d1ea68baffd5001fd9ac020e300260bb04",
+    "estimate_B.wav": "9de0d5449ec6743d00bab124bfdd035f0af494a817bea2e40cf1e6b97b847b38"
+  },
+  "output_sha256": "19acf4edea96986500b70158b4097b1049fbfa4c024d570886008acf664e0ee9",
+  "sample_rate_hz": 44100,
+  "n_fft": 64,
+  "hop": 32,
+  "delay_samples": 96,
+  "delay_ms": 2.17687074829932,
+  "wola_array_shift_samples": 32,
+  "block_collection_samples": 32,
+  "reserved_compute_samples": 32,
+  "delivery": "compute after block collection; play at next hop on the direct clock",
+  "auxiliary_input": "same-scene measured head-relative HRIRs for masking",
+  "configuration": {
+    "sigma_ild_db": 6.0,
+    "sigma_ipd_rad": 0.9,
+    "temperature": 1.0,
+    "floor": 0.03,
+    "smoothing": 0.9170040432046712,
+    "unreliable_relative_magnitude": 0.005
+  },
+  "template_policy": "dtft_sampled_from_512_point_rfft",
+  "deadline_policy": "drop",
+  "initialization": "fixed template order, first nonnegative nominal WOLA block",
+  "identity": {
+    "status": "template_order",
+    "decision_sample": 0,
+    "safeguard": {
+      "recheck_samples": 22080,
+      "confirmations": 2,
+      "checks": 0,
+      "switches": [],
+      "rechecks": []
+    }
+  },
+  "first_available_sample": 96,
+  "identity_available": true,
+  "first_available_ms": 2.17687074829932,
+  "fallback_fraction": 0.00048319026371623774,
+  "rejected_updates": 0,
+  "active_deadline_fallback_blocks": 1,
+  "kept_overrun_blocks": 0,
+  "block_ms": {
+    "p50": 0.0959,
+    "p95": 0.10530999999999995,
+    "p99": 0.1775659999999998,
+    "max": 20.5697
+  },
+  "hop_deadline_ms": 0.7256235827664399,
+  "block_count": 8279,
+  "overruns": 1,
+  "secondary": {
+    "separator_si_sdr_a_db": 1.2992876342578685,
+    "separator_si_sdr_b_db": 4.602828763541055,
+    "separator_a_target_retention_db": -3.9453804462689392,
+    "separator_a_leakage_ratio_db": 4.966773553235796,
+    "separator_b_target_retention_db": -3.855115811862399,
+    "separator_b_leakage_ratio_db": 4.905991175558779,
+    "reference_assignment_margin_db": 8.072037109427809,
+    "reference_assignment_correct": true,
+    "reference_window_margins_db": [
+      6.701809047976287,
+      9.284599313103843,
+      5.66666319860544,
+      14.416269766637676,
+      5.1811790336671475,
+      6.217284406924891
+    ],
+    "reference_window_sign_changes": 0,
+    "si_sdr_L_db": 4.45158631561291,
+    "delta_si_sdr_L_db": 2.439814246427979,
+    "si_sdr_R_db": -1.8530110470971728,
+    "delta_si_sdr_R_db": 4.256132571588285,
+    "ild_rmse_db": 3.5510460516879316,
+    "ipd_rmse_deg": 32.55216334696148,
+    "source_interval_samples": [
+      0,
+      264810
+    ],
+    "itd": null,
+    "iacc": null
+  },
+  "matched_secondary": {
+    "separator_si_sdr_a_db": 0.8196539877845743,
+    "separator_si_sdr_b_db": 4.905116807616059,
+    "separator_a_target_retention_db": -4.254584948238873,
+    "separator_a_leakage_ratio_db": 4.584459501786449,
+    "separator_b_target_retention_db": -3.896329226874741,
+    "separator_b_leakage_ratio_db": 4.355858781151102,
+    "reference_assignment_margin_db": 7.739353944101898,
+    "reference_assignment_correct": true,
+    "reference_window_margins_db": [
+      5.634741649471854,
+      14.421446898038678,
+      5.182525913514314,
+      6.215835531631511
+    ],
+    "reference_window_sign_changes": 0,
+    "si_sdr_L_db": 3.8834093921506856,
+    "delta_si_sdr_L_db": 2.6656460593246525,
+    "si_sdr_R_db": -2.244101416581537,
+    "delta_si_sdr_R_db": 4.072970339980447,
+    "ild_rmse_db": 3.2096322023921897,
+    "ipd_rmse_deg": 30.31051774525186,
+    "source_interval_samples": [
+      88160,
+      264810
+    ],
+    "itd": null,
+    "iacc": null
+  }
+}

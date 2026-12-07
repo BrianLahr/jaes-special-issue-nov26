@@ -1,0 +1,115 @@
+{
+  "closure": {
+    "REF": {
+      "total_max_abs": 0.0,
+      "gate_max_abs": 0.0
+    },
+    "S2": {
+      "total_max_abs": 0.0,
+      "gate_max_abs": 0.0
+    },
+    "S1": {
+      "total_max_abs": 0.0,
+      "gate_max_abs": 0.0
+    },
+    "S05": {
+      "total_max_abs": 0.0,
+      "gate_max_abs": 0.0
+    },
+    "C05": {
+      "total_max_abs": 5.551115123125783e-17,
+      "gate_max_abs": 0.0
+    }
+  },
+  "oracle_vs_REF": {
+    "C05": {
+      "rows": 90,
+      "ORACLE0": 0.0,
+      "ORACLE_D": 0.0,
+      "UNPROC": 0.0
+    },
+    "S05": {
+      "rows": 90,
+      "ORACLE0": 0.0,
+      "ORACLE_D": 0.0,
+      "UNPROC": 0.0
+    },
+    "S1": {
+      "rows": 90,
+      "ORACLE0": 0.0,
+      "ORACLE_D": 0.0,
+      "UNPROC": 0.0
+    },
+    "S2": {
+      "rows": 90,
+      "ORACLE0": 0.0,
+      "ORACLE_D": 0.0,
+      "UNPROC": 0.0
+    }
+  },
+  "hypotheses": {
+    "H5": {
+      "drift": {
+        "p094-p095_-060": {
+          "REF": 0.75,
+          "S2": 0.75,
+          "S2_switches": 0
+        },
+        "p094-p095_-120": {
+          "REF": 0.75,
+          "S2": 0.75,
+          "S2_switches": 0
+        }
+      },
+      "ref_clean_scenes": 16,
+      "new_wrong_windows_in": [],
+      "confirmed": false
+    },
+    "H6": {
+      "L_gate_lambda1": {
+        "REF": 0.03766123339265853,
+        "S2": 0.03751212400473212,
+        "S1": 0.017382911898321664,
+        "S05": 0.01658781881302345,
+        "C05": 0.016326550093127373
+      },
+      "fallback_fraction": {
+        "REF": 0.3332603514705845,
+        "S2": 0.3331932417117351,
+        "S1": 0.17600876453450576,
+        "S05": 0.08353822781582064,
+        "C05": 0.08366573635763462
+      },
+      "wrong_windows_total": {
+        "REF": 6,
+        "S2": 6,
+        "S1": 11,
+        "S05": 13,
+        "C05": 23
+      },
+      "wrong_scenes": {
+        "REF": 2,
+        "S2": 2,
+        "S1": 4,
+        "S05": 5,
+        "C05": 5
+      }
+    },
+    "H7": {
+      "n_positive_lambda_ge_2": {
+        "S1": {
+          "2": 9,
+          "3": 7,
+          "4": 7
+        },
+        "S05": {
+          "2": 4,
+          "3": 4,
+          "4": 4
+        }
+      },
+      "best": "S1",
+      "confirmed": false
+    }
+  }
+}

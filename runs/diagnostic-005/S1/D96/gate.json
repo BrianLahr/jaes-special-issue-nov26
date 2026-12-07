@@ -1,0 +1,92 @@
+{
+  "p090-p091_-020": {
+    "gate_fraction": 0.8331785614519868,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p090-p091_+020": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p090-p091_-060": {
+    "gate_fraction": 0.8331785614519868,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p090-p091_+060": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p090-p091_-120": {
+    "gate_fraction": 0.8331785614519868,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p090-p091_+120": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p092-p093_-020": {
+    "gate_fraction": 0.6665987180358316,
+    "first_gate_sample": 88320,
+    "delay_samples": 96
+  },
+  "p092-p093_+020": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p092-p093_-060": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p092-p093_+060": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p092-p093_-120": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p092-p093_+120": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_-020": {
+    "gate_fraction": 0.8328161687541996,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_+020": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_-060": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_+060": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_-120": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  },
+  "p094-p095_+120": {
+    "gate_fraction": 0.8332993590179157,
+    "first_gate_sample": 44160,
+    "delay_samples": 96
+  }
+}

@@ -102,3 +102,9 @@ A AuxIVA tem B > 0 só nas 6 cenas de 20° (por ângulo, em λ=2: +0,052 / −0,
 - `D96/`: escores brutos, reuso, gate e tempo.
 - `tables/`: tabelas agregadas.
 - `figures/`: figuras, com a central em `fig_central_B_latency_lambda`.
+
+## Errata (07/12/2026, publicada com `diagnostic-005`; o texto acima foi mantido como estava)
+
+1. **H1 em D = 768 (`diagnostic-003`) foi classificada errado como refutada.** As médias crescem estritamente em λ ∈ [1, 4] (−0,1205 → −0,1113 → −0,1035 → −0,0938 → −0,0882). H1 foi satisfeita nos pontos testados também em 17,4 ms; o que não acontece em 17,4 ms é B > 0, que é outra afirmação. O veredito de H1 em D = 96 aqui (confirmada) não muda. Detalhes em `runs/diagnostic-003/ANALYSIS.md`, Errata.
+2. **Q0 e Q_D são dois pontos de Q(ℓ), não limites dela.** O mapa B(D, λ) deste diagnóstico amostra três latências (2,18; 4,35; 17,4 ms) e o atraso zero. Nada garante monotonicidade ou tetos entre esses pontos, e interpolações na figura central são só guias visuais.
+3. **"Isolamento equivalente" (coluna "λ (isolamento eq.)" e os valores em dB do texto) deve ser lido como atenuação equivalente de banda larga do caminho direto** (*equivalent broadband direct-path attenuation*, 20·log10 λ dB). Vale só sob a invariância de escala do MBSTOI (C2) e com atenuação plana. Correspondência com oclusão/ANC de dispositivos XR reais não foi testada.

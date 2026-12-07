@@ -1,0 +1,464 @@
+{
+  "case_id": "p090-p091_+060",
+  "dyad_index": 1,
+  "geometry_id": "g090_120",
+  "separation_deg": 60,
+  "side": 1,
+  "status": "valid",
+  "scores": {
+    "UNPROC": 0.7795388668637405,
+    "ORACLE0": 0.9127013847513795,
+    "ORACLE_D_96": 0.8518474038548436,
+    "MASK": 0.7653840996521567,
+    "AUXIVA": 0.765617627898554
+  },
+  "methods": {
+    "MASK": {
+      "method": "MASK",
+      "output_kind": "complementary_binaural_source_estimates",
+      "model_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+      "inference_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+      "input_sha256": {
+        "mixture": "34a3087d7e4468a7bbf60830cc154df37d61767dae4eb457c9cb08dcbfe1f5c1",
+        "sofa": "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd",
+        "ears_A": "daa7e53c96d58fe61fd488bd98072dfcd7944cd6bb9c7886a2f5a0a86048577f",
+        "ears_B": "78f38fcc68b75a905062614def6a3d99f1e796a13213622a372cd8d5da5d5a12"
+      },
+      "source_images_sha256": {
+        "estimate_A.wav": "8a27f3f0b3f57a8c11e3627d28ff1f73d94d1b159eba806aaa6777bedb5ab2b1",
+        "estimate_B.wav": "5f6f5494ae5a55afe3bc3c9262adbfd15e5a475b4c8cc05f75c7abd0b24ff9a6"
+      },
+      "output_sha256": "6dbb33fb348eda0853c9cf2e4bb652939732bf0c363ce402c82e51e6bd00afa7",
+      "sample_rate_hz": 44100,
+      "n_fft": 64,
+      "hop": 32,
+      "delay_samples": 96,
+      "delay_ms": 2.17687074829932,
+      "wola_array_shift_samples": 32,
+      "block_collection_samples": 32,
+      "reserved_compute_samples": 32,
+      "delivery": "compute after block collection; play at next hop on the direct clock",
+      "auxiliary_input": "same-scene measured head-relative HRIRs for masking",
+      "configuration": {
+        "sigma_ild_db": 6.0,
+        "sigma_ipd_rad": 0.9,
+        "temperature": 1.0,
+        "floor": 0.03,
+        "smoothing": 0.9170040432046712,
+        "unreliable_relative_magnitude": 0.005
+      },
+      "template_policy": "dtft_sampled_from_512_point_rfft",
+      "deadline_policy": "drop",
+      "initialization": "fixed template order, first nonnegative nominal WOLA block",
+      "identity": {
+        "status": "template_order",
+        "decision_sample": 0,
+        "safeguard": {
+          "recheck_samples": 22080,
+          "confirmations": 2,
+          "checks": 0,
+          "switches": [],
+          "rechecks": []
+        }
+      },
+      "first_available_sample": 96,
+      "identity_available": true,
+      "first_available_ms": 2.17687074829932,
+      "fallback_fraction": 0.00036239269778715055,
+      "rejected_updates": 0,
+      "active_deadline_fallback_blocks": 0,
+      "kept_overrun_blocks": 0,
+      "block_ms": {
+        "p50": 0.0971,
+        "p95": 0.19012999999999983,
+        "p99": 0.30154399999999987,
+        "max": 0.3791
+      },
+      "hop_deadline_ms": 0.7256235827664399,
+      "block_count": 8279,
+      "overruns": 0,
+      "secondary": {
+        "separator_si_sdr_a_db": 1.3322091259272621,
+        "separator_si_sdr_b_db": 4.531879609534701,
+        "separator_a_target_retention_db": -3.951478874744168,
+        "separator_a_leakage_ratio_db": 4.779843115172212,
+        "separator_b_target_retention_db": -3.957670104476521,
+        "separator_b_leakage_ratio_db": 4.784388879199193,
+        "reference_assignment_margin_db": 7.919520083531832,
+        "reference_assignment_correct": true,
+        "reference_window_margins_db": [
+          6.616141112915266,
+          8.837856312721796,
+          5.509524938011208,
+          14.072360034561424,
+          5.191729537976148,
+          6.360104936783186
+        ],
+        "reference_window_sign_changes": 0,
+        "si_sdr_L_db": -1.8228854414176408,
+        "delta_si_sdr_L_db": 4.134802717814118,
+        "si_sdr_R_db": 4.487303693272165,
+        "delta_si_sdr_R_db": 2.433217542413816,
+        "ild_rmse_db": 3.5139277492033933,
+        "ipd_rmse_deg": 32.55785020029625,
+        "source_interval_samples": [
+          0,
+          264810
+        ],
+        "itd": null,
+        "iacc": null
+      },
+      "matched_secondary": {
+        "separator_si_sdr_a_db": 1.1954963017243443,
+        "separator_si_sdr_b_db": 4.903994260114364,
+        "separator_a_target_retention_db": -3.904689222124327,
+        "separator_a_leakage_ratio_db": 4.946711717662404,
+        "separator_b_target_retention_db": -3.889110130379528,
+        "separator_b_leakage_ratio_db": 4.934775196928507,
+        "reference_assignment_margin_db": 8.209709377338518,
+        "reference_assignment_correct": true,
+        "reference_window_margins_db": [
+          12.89316386526487,
+          7.162140192821384,
+          8.564015950170376,
+          8.738855334374145,
+          4.408964497034349
+        ],
+        "reference_window_sign_changes": 0,
+        "si_sdr_L_db": -2.0086190079883344,
+        "delta_si_sdr_L_db": 4.294181949952247,
+        "si_sdr_R_db": 4.399611611437023,
+        "delta_si_sdr_R_db": 2.6070059095372637,
+        "ild_rmse_db": 3.5602637239940447,
+        "ipd_rmse_deg": 33.101776815999756,
+        "source_interval_samples": [
+          22016,
+          264810
+        ],
+        "itd": null,
+        "iacc": null
+      },
+      "B": -0.014154767211583819,
+      "L_delay": 0.06085398089653593,
+      "L_residual": 0.08646330420268689
+    },
+    "AUXIVA": {
+      "method": "AUXIVA",
+      "output_kind": "independent_binaural_source_estimates",
+      "model_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+      "inference_revision": "912d6d516ddc08c304334c15ecd367833295f66c",
+      "input_sha256": {
+        "mixture": "34a3087d7e4468a7bbf60830cc154df37d61767dae4eb457c9cb08dcbfe1f5c1",
+        "sofa": "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd",
+        "ears_A": "daa7e53c96d58fe61fd488bd98072dfcd7944cd6bb9c7886a2f5a0a86048577f",
+        "ears_B": "78f38fcc68b75a905062614def6a3d99f1e796a13213622a372cd8d5da5d5a12"
+      },
+      "source_images_sha256": {
+        "estimate_A.wav": "208a5fb312b5b3d05b6a8daa63ed8185b7951c4bcf2464fc423c24495fe12ee1",
+        "estimate_B.wav": "ec21548143c173443f7125d88f00a72304f269ec78ad67f7db39a7b10437b1bb"
+      },
+      "output_sha256": "13f74f6e7161723c844807be3cce8e96e6bd7ddb341198105387f89d164006a5",
+      "sample_rate_hz": 44100,
+      "n_fft": 64,
+      "hop": 32,
+      "delay_samples": 96,
+      "delay_ms": 2.17687074829932,
+      "wola_array_shift_samples": 32,
+      "block_collection_samples": 32,
+      "reserved_compute_samples": 32,
+      "delivery": "compute after block collection; play at next hop on the direct clock",
+      "auxiliary_input": "mixture for continued demixing; same-scene HRIRs label the components",
+      "configuration": {
+        "beta": 0.9974778475699037,
+        "update_every": 32,
+        "warmup_frames": 160,
+        "identity_margin_db": 1.0
+      },
+      "template_policy": "dtft_sampled_from_512_point_rfft",
+      "deadline_policy": "drop",
+      "initialization": "single decision after 0.5s rounded up to a hop; causal template re-check every 0.5s (rounded up to a hop), labels swap after 2 consecutive confident disagreements; continued filter updates",
+      "identity": {
+        "status": "assigned",
+        "decision_sample": 22080,
+        "expected_LR_dB_A_B": [
+          1.2311576360728154,
+          21.184511079810697
+        ],
+        "observed_LR_dB_component_0_1": [
+          17.700987162402892,
+          -6.245360478500668
+        ],
+        "assignment_costs_dB_identity_swap": [
+          43.89970108464144,
+          10.960042031981288
+        ],
+        "margin_dB": 32.939659052660154,
+        "safeguard": {
+          "recheck_samples": 22080,
+          "confirmations": 2,
+          "checks": 10,
+          "switches": [],
+          "rechecks": [
+            {
+              "sample": 44160,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                42.98519328493741,
+                5.479084804893051
+              ],
+              "margin_dB": 37.50610848004436
+            },
+            {
+              "sample": 66240,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                39.456117660887415,
+                1.6076070585300561
+              ],
+              "margin_dB": 37.84851060235736
+            },
+            {
+              "sample": 88320,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                40.27608234652634,
+                1.654602863087289
+              ],
+              "margin_dB": 38.621479483439046
+            },
+            {
+              "sample": 110400,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                37.5283108038048,
+                4.194156910980483
+              ],
+              "margin_dB": 33.33415389282432
+            },
+            {
+              "sample": 132480,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                36.35557244941011,
+                5.533582232725818
+              ],
+              "margin_dB": 30.82199021668429
+            },
+            {
+              "sample": 154560,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                40.94515287309912,
+                1.4258652697740792
+              ],
+              "margin_dB": 39.51928760332504
+            },
+            {
+              "sample": 176640,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                41.9753002108005,
+                2.0685933233247367
+              ],
+              "margin_dB": 39.906706887475764
+            },
+            {
+              "sample": 198720,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                37.79606058228765,
+                5.781600376180192
+              ],
+              "margin_dB": 32.01446020610746
+            },
+            {
+              "sample": 220800,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                32.72112971098423,
+                9.464696962375898
+              ],
+              "margin_dB": 23.256432748608333
+            },
+            {
+              "sample": 242880,
+              "proposed": [
+                1,
+                0
+              ],
+              "current": [
+                1,
+                0
+              ],
+              "costs_dB": [
+                30.036441279782927,
+                12.349311026287708
+              ],
+              "margin_dB": 17.68713025349522
+            }
+          ]
+        }
+      },
+      "first_available_sample": 22112,
+      "identity_available": true,
+      "first_available_ms": 501.40589569161,
+      "fallback_fraction": 0.08347111805697116,
+      "rejected_updates": 0,
+      "active_deadline_fallback_blocks": 0,
+      "kept_overrun_blocks": 0,
+      "block_ms": {
+        "p50": 0.1044,
+        "p95": 0.19600999999999996,
+        "p99": 0.27742199999999995,
+        "max": 0.5491
+      },
+      "hop_deadline_ms": 0.7256235827664399,
+      "block_count": 8279,
+      "overruns": 0,
+      "secondary": {
+        "separator_si_sdr_a_db": 6.052863877134866,
+        "separator_si_sdr_b_db": 7.348548415432985,
+        "separator_a_target_retention_db": -0.1699241070227392,
+        "separator_a_leakage_ratio_db": 19.757219575155073,
+        "separator_b_target_retention_db": -0.923282809818799,
+        "separator_b_leakage_ratio_db": 33.33272694514942,
+        "reference_assignment_margin_db": 34.6149107852325,
+        "reference_assignment_correct": true,
+        "reference_window_margins_db": [
+          30.346561741095428,
+          36.79910688481265,
+          39.10609868857341,
+          38.25546628055604,
+          37.85003675102861
+        ],
+        "reference_window_sign_changes": 0,
+        "si_sdr_L_db": 6.147155982983468,
+        "delta_si_sdr_L_db": 12.449956940924048,
+        "si_sdr_R_db": 5.958571771286264,
+        "delta_si_sdr_R_db": 4.165966069386505,
+        "ild_rmse_db": 0.9882272723880663,
+        "ipd_rmse_deg": 2.9709239848799216,
+        "source_interval_samples": [
+          22016,
+          264810
+        ],
+        "itd": null,
+        "iacc": null
+      },
+      "matched_secondary": {
+        "separator_si_sdr_a_db": 6.052863877134866,
+        "separator_si_sdr_b_db": 7.348548415432985,
+        "separator_a_target_retention_db": -0.1699241070227392,
+        "separator_a_leakage_ratio_db": 19.757219575155073,
+        "separator_b_target_retention_db": -0.923282809818799,
+        "separator_b_leakage_ratio_db": 33.33272694514942,
+        "reference_assignment_margin_db": 34.6149107852325,
+        "reference_assignment_correct": true,
+        "reference_window_margins_db": [
+          30.346561741095428,
+          36.79910688481265,
+          39.10609868857341,
+          38.25546628055604,
+          37.85003675102861
+        ],
+        "reference_window_sign_changes": 0,
+        "si_sdr_L_db": 6.147155982983468,
+        "delta_si_sdr_L_db": 12.449956940924048,
+        "si_sdr_R_db": 5.958571771286264,
+        "delta_si_sdr_R_db": 4.165966069386505,
+        "ild_rmse_db": 0.9882272723880663,
+        "ipd_rmse_deg": 2.9709239848799216,
+        "source_interval_samples": [
+          22016,
+          264810
+        ],
+        "itd": null,
+        "iacc": null
+      },
+      "B": -0.013921238965186489,
+      "L_delay": 0.06085398089653593,
+      "L_residual": 0.08622977595628956
+    }
+  },
+  "input_sha256": "34a3087d7e4468a7bbf60830cc154df37d61767dae4eb457c9cb08dcbfe1f5c1",
+  "references_sha256": {
+    "source_A": "c5a2ab6675e3dd4310ec31884c3a446f0a463622bf3007066e08668154c77b1f",
+    "source_B": "2129d42255075df66f91a1fd8e6c7cd890b002b7c9107df07e8f6bea506d8a5e"
+  },
+  "audio_sha256": {
+    "UNPROC": "34a3087d7e4468a7bbf60830cc154df37d61767dae4eb457c9cb08dcbfe1f5c1",
+    "ORACLE0": "64de8863640f67aa14e503af2e4332b321980d6c05bf639afbe68a0096ad19e0",
+    "ORACLE_D_96": "d2a631232f42373316309d2f07aab44070059d8b3f8003cec75f9741386e2844",
+    "MASK": "6dbb33fb348eda0853c9cf2e4bb652939732bf0c363ce402c82e51e6bd00afa7",
+    "AUXIVA": "13f74f6e7161723c844807be3cce8e96e6bd7ddb341198105387f89d164006a5"
+  },
+  "score_interval_samples": [
+    0,
+    264906
+  ],
+  "legacy_aligned_diagnostic": null,
+  "elapsed_s": 27.497345599986147
+}

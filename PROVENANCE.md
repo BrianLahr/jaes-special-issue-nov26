@@ -54,3 +54,11 @@ Para migração com história por caminho, usar `git filter-repo` ou `git subtre
 - Jobs GpuQueue **#38** (célula 64/32, 56 s), **#40** (grade, 465 s) e **#41** (λ em D=96, 600 chamadas, 345 s), todos exit 0. **#39** falhou na hora (argumentos truncados no script de submissão), sem saída. Manifesto `9ebb9c6b…aa4f4`.
 - Na primeira preparação, um erro de escape criou um worktree chamado literalmente `..$SHA` no clone de bundles da RTX. Ele foi removido e recriado por SHA antes de qualquer execução.
 - C1 72/72 bit a bit; C2 ΔQ=0; ORACLE0 de D=96 idêntico ao de D=192 (108/108). Nenhum áudio nem timeline commitados.
+
+## Correção da AuxIVA (diagnostic-005) de 07/12/2026
+
+- Pré-registro `dbcb2c2`, publicado no GitHub antes dos escores. Código `912d6d5` (salvaguarda de identidade e calibração em `aar_pilot/separator.py`; flags `--identity-recheck-seconds` e `--calibration-seconds` em `run.py`, congeladas no manifesto; `--lambdas` em `diagnose_lambda_real.py`). Padrão bit-idêntico ao separador de `cd91491` (teste em 512/128/64); 63 testes aprovados. Relatório `aar_pilot/report_safeguard.py`.
+- Worktree por SHA na RTX via bundle verificado (SHA256 `30522e3b…199b`) relativo a `5cd4de9`.
+- Jobs GpuQueue: células **#46–49**, grades **#50–53** e λ em D=96 **#54–57**, todos exit 0 (λ: 504 chamadas de MBSTOI cada, 244–270 s). **#42–45** falharam na hora (faltava `--timeout` no script de submissão) e não criaram saída. Manifestos: S2 `c4f28240…441a`, S1 `8070d5a8…88b9`, S05 `d9c1f5ab…262`, C05 `162aeba7…23b`.
+- C1 72/72 por configuração; ORACLE0/ORACLE_D/UNPROC idênticos a `diagnostic-004`. 128/64 não executado (orçamento). Nenhum áudio nem timeline commitados.
+- Errata adicionada ao fim de `runs/diagnostic-003/ANALYSIS.md` e `runs/diagnostic-004/ANALYSIS.md`, sem alterar o texto original.

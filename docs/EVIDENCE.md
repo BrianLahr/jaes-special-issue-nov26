@@ -75,3 +75,13 @@ Não executar a campanha definitiva com a linha do tempo atual. A região promis
 | A AuxIVA não se beneficia de λ em D=96 (máximo −0,008 em λ=1,5; −0,024 em λ=4) | `summary_by_lambda.csv`, `decomposition.csv` | L_gate/L_res = 0,41; L_est cresce com λ |
 | Deriva de permutação da AuxIVA: 2 cenas da díade 3 (`p094-p095_-060`, `-120`) ficam ~3 s no falante errado após decisão confiante (10–20 dB) | `runs/validation-lowlat-64/records/*.json` (margens por janela) | Um rótulo fixo aos 2 s não corrige; requer salvaguarda causal |
 | `endpoints.csv` (1566 linhas, D ∈ {0, 96, 192, 768}) para comparação com pipeline independente | `runs/diagnostic-004/endpoints.csv` | Sem interpretação |
+
+## Correção da AuxIVA em 64/32 de 07/12/2026 (`runs/diagnostic-005/`, pré-registrado, exploratório)
+
+| Afirmação | Suporte localizado | Limite/ação |
+| --- | --- | --- |
+| A salvaguarda causal (reavaliação por templates a cada 0,5 s, K = 2) não corrige a deriva de `p094-p095_-060/-120`: 0 discordâncias, janelas erradas 0,75 → 0,75 (H5 refutada) | `tables/identity_by_scene.csv`; `records/*.json` (`identity.safeguard.rechecks`) | O erro é invisível à regra de templates; o melhor custo de ajuste é alto (13–21 dB) no período errado (pós-hoc) |
+| A salvaguarda corrige os erros iniciais de calibração curta (3 cenas em S1 e S05, troca aos 2,0–2,5 s) sem trocas espúrias | `identity_by_scene.csv` | 18 cenas |
+| Calibração curta troca L_gate por L_est: L_gate 0,038 → 0,017, L_est 0,053 → 0,072 (1 s) → 0,084 (0,5 s) em λ = 1 | `tables/summary_config_lambda.csv` | H6 confirmada em sentido, não em proporção |
+| AuxIVA continua negativa na média em D = 96 para todo λ; melhor configuração S1: −0,005 em λ = 1,5 (8/18 > 0), 9/18 em λ = 2 (H7 refutada) | `summary_config_lambda.csv`; `figures/fig_safeguard_D96` | Hiperparâmetros escolhidos nos mesmos dados |
+| Errata: H1 de `diagnostic-003` em D = 768 foi satisfeita (médias crescem estritamente em λ ∈ [1, 4]); B > 0 é outra afirmação. "Isolamento" = atenuação plana de banda larga equivalente | `runs/diagnostic-003/ANALYSIS.md` e `runs/diagnostic-004/ANALYSIS.md`, seção Errata | Texto original mantido |

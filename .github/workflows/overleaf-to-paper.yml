@@ -1,0 +1,54 @@
+# Copia automaticamente o projeto do Overleaf para paper/ no main.
+# Sentido único: Overleaf -> GitHub. Não edite paper/ pelo GitHub; edite no Overleaf.
+#
+# Segredos necessários (Settings -> Secrets and variables -> Actions):
+#   OVERLEAF_PROJECT_ID  ID do projeto (o trecho depois de /project/ na URL)
+#   OVERLEAF_GIT_TOKEN   token Git do Overleaf (Account Settings -> Git integration)
+name: Sync Overleaf -> paper/
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # a cada 30 minutos
+  workflow_dispatch: {}       # botão "Run workflow" para sincronizar na hora
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overleaf-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Clonar projeto do Overleaf
+        env:
+          OVERLEAF_PROJECT_ID: ${{ secrets.OVERLEAF_PROJECT_ID }}
+          OVERLEAF_GIT_TOKEN: ${{ secrets.OVERLEAF_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 \
+            "https://git:${OVERLEAF_GIT_TOKEN}@git.overleaf.com/${OVERLEAF_PROJECT_ID}" \
+            "$RUNNER_TEMP/overleaf"
+          rm -rf "$RUNNER_TEMP/overleaf/.git"
+
+      - name: Atualizar paper/
+        run: |
+          set -euo pipefail
+          mkdir -p paper
+          rsync -a --delete "$RUNNER_TEMP/overleaf/" paper/
+          git add -A paper
+          if git diff --cached --quiet; then
+            echo "Sem mudanças no Overleaf."
+            exit 0
+          fi
+          git config user.name "overleaf-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "paper: sync automático do Overleaf"
+          git push origin HEAD:main

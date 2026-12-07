@@ -82,13 +82,14 @@ def condition_waveform(data: dict, condition: str, scale: float) -> np.ndarray:
     raise ValueError(f"unknown condition {condition}")
 
 
-def plan(case_ids: list[str], with_oracle0: bool, with_level: bool) -> list[dict]:
+def plan(case_ids: list[str], with_oracle0: bool, with_level: bool,
+         lambdas: tuple[float, ...] = LAMBDAS) -> list[dict]:
     """Every (case, condition, lambda, level factor) score of one job."""
     items = []
     for case_id in case_ids:
         conditions = ["ORACLE_D", "ORACLE_D_GATED", *METHODS] + (["ORACLE0"] if with_oracle0 else [])
         for condition in conditions:
-            for scale in LAMBDAS:
+            for scale in lambdas:
                 items.append(dict(case_id=case_id, condition=condition, scale=scale, factor=1.0))
         for condition in ("ORACLE_D", *METHODS):
             items.append(dict(case_id=case_id, condition=condition, scale=float("inf"), factor=1.0))
@@ -218,7 +219,8 @@ def main(args: argparse.Namespace) -> None:
                      for row in read(args.diag001 / "tables" / "gated.json")["rows"]
                      if row["method"] == "AUXIVA" and int(row["delay_samples"]) == args.delay}
 
-    items = plan(sorted(cases), args.with_oracle0, args.with_level)
+    lambdas = tuple(args.lambdas) if args.lambdas else LAMBDAS
+    items = plan(sorted(cases), args.with_oracle0, args.with_level, lambdas)
 
     # Measure one call before committing the budget.
     sys.path.insert(0, str(args.parent / "src"))
@@ -240,7 +242,7 @@ def main(args: argparse.Namespace) -> None:
         run=str(run), run_manifest_sha256=manifest_hash, run_revision=manifest["revision"],
         delay_samples=args.delay, parent_sha=PARENT_SHA, code_revision=revision(ROOT),
         pyclarity_version=version("pyclarity"), mbstoi_sha256=checksum(Path(mbstoi_impl.__file__)),
-        lambdas=list(LAMBDAS), methods=list(METHODS), with_oracle0=args.with_oracle0,
+        lambdas=list(lambdas), methods=list(METHODS), with_oracle0=args.with_oracle0,
         level_control=dict(cases=list(LEVEL_CASES), factors=list(LEVEL_FACTORS),
                            scale=LEVEL_LAMBDA) if args.with_level else None,
         gate_source="AUXIVA timeline used_for_reinforcement",
@@ -306,6 +308,7 @@ if __name__ == "__main__":
     parser.add_argument("--diag001", type=Path)
     parser.add_argument("--with-oracle0", action="store_true")
     parser.add_argument("--with-level", action="store_true")
+    parser.add_argument("--lambdas", type=float, nargs="+", help="subset of the lambda grid")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--max-seconds", type=int, required=True)
     main(parser.parse_args())

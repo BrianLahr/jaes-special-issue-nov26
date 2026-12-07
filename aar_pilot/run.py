@@ -25,7 +25,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
-from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, KINDS, MARGIN_DB, Separation,
+from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, RECHECK_CONFIRM, KINDS, MARGIN_DB, Separation,
                                  infer_scene, make_config, sampled_hrir_templates,
                                  scaled_parameters, with_compute_slot)
 from jaes_kemar_60deg_sweep import horizontal_hrirs, matched_direction
@@ -248,7 +248,10 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
                   copy_verified(cached / "mixture.wav", out / "mixture.wav", prior["input_sha256"]))
     write(out / "scene.json", case | dict(mixture_sha256=input_hash))
     if prior is None:
-        estimates = {method: infer_scene(out, case, hrirs, spatial, method, CONFIG) for method in KINDS}
+        estimates = {method: infer_scene(out, case, hrirs, spatial, method, CONFIG,
+                                         calibration_seconds=args.calibration_seconds,
+                                         recheck_seconds=args.identity_recheck_seconds)
+                     for method in KINDS}
     estimates = {name: with_compute_slot(result, CONFIG, drop_late=args.deadline_policy == "drop")
                  for name, result in estimates.items()}
     directions = [row["azimuth_deg"] for row in case["head_relative_sources"]]
@@ -322,8 +325,12 @@ def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy:
                            else iva_parameters | dict(identity_margin_db=MARGIN_DB)),
             template_policy=template_policy, deadline_policy=args.deadline_policy,
             initialization=("fixed template order, first nonnegative nominal WOLA block" if method == "MASK"
-                            else f"single decision after {CALIBRATION_SECONDS}s rounded up to a hop; "
-                                 "no retry, fixed labels thereafter; continued filter updates"),
+                            else f"single decision after {args.calibration_seconds}s rounded up to a hop; "
+                                 + ("no retry, fixed labels thereafter; continued filter updates"
+                                    if args.identity_recheck_seconds is None else
+                                    f"causal template re-check every {args.identity_recheck_seconds}s "
+                                    f"(rounded up to a hop), labels swap after {RECHECK_CONFIRM} consecutive "
+                                    "confident disagreements; continued filter updates")),
             identity=est.identity_decision, first_available_sample=est.first_available_sample,
             identity_available=est.first_available_sample is not None,
             first_available_ms=(None if est.first_available_sample is None
@@ -362,6 +369,9 @@ def cli(args) -> None:
     CONFIG = make_config(args.n_fft)
     if CONFIG.n_fft != 512 and (args.cache is not None or args.stage == "retime"):
         raise ValueError("cached separations are 512/256; other FFT sizes must run from scratch")
+    if ((args.identity_recheck_seconds is not None or args.calibration_seconds != CALIBRATION_SECONDS)
+            and (args.cache is not None or args.stage == "retime")):
+        raise ValueError("identity safeguard and calibration changes require fresh inference")
     verify_parent(args.parent)
     if checksum(args.sofa) != SOFA_HASH:
         raise ValueError("unexpected KEMAR SOFA hash")
@@ -387,6 +397,10 @@ def cli(args) -> None:
         frozen = frozen_inputs(args, spatial)
         if args.deadline_policy != "drop":
             frozen["deadline_policy"] = args.deadline_policy
+        if args.identity_recheck_seconds is not None:
+            frozen["identity_recheck_seconds"] = args.identity_recheck_seconds
+        if args.calibration_seconds != CALIBRATION_SECONDS:
+            frozen["calibration_seconds"] = args.calibration_seconds
         write(manifest_path, frozen)
     else:
         frozen = read(manifest_path)
@@ -396,6 +410,10 @@ def cli(args) -> None:
             raise ValueError("--n-fft differs from the frozen manifest")
         if frozen.get("deadline_policy", "drop") != args.deadline_policy:
             raise ValueError("--deadline-policy differs from the frozen manifest")
+        if frozen.get("identity_recheck_seconds") != args.identity_recheck_seconds:
+            raise ValueError("--identity-recheck-seconds differs from the frozen manifest")
+        if frozen.get("calibration_seconds", CALIBRATION_SECONDS) != args.calibration_seconds:
+            raise ValueError("--calibration-seconds differs from the frozen manifest")
     cases = frozen["cases"]
     if (frozen["split"] != "validation" or len(cases) != 18 or
             any(row["scene"]["split"] != "validation" for row in cases)):
@@ -440,6 +458,11 @@ if __name__ == "__main__":
     parser.add_argument("--deadline-policy", choices=("drop", "keep"), default="drop",
                         help="drop: late blocks fall back to direct (frozen contract); "
                              "keep: late blocks are kept and counted (algorithmic diagnostic)")
+    parser.add_argument("--identity-recheck-seconds", type=float, default=None,
+                        help="AuxIVA identity safeguard: causal template re-check interval "
+                             "(default off, which reproduces the frozen pilots)")
+    parser.add_argument("--calibration-seconds", type=float, default=CALIBRATION_SECONDS,
+                        help="AuxIVA calibration before the first identity decision")
     options = parser.parse_args()
     worker_flag = "JAES_AAR_PILOT_TIMED_SUBPROCESS"
     if os.environ.get(worker_flag) == "1":

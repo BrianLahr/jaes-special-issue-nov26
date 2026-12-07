@@ -68,6 +68,7 @@ def sampled_hrir_templates(hrir_a, hrir_b, n_fft: int) -> tuple[np.ndarray, str]
 
 MARGIN_DB = 1.0
 CALIBRATION_SECONDS = 2.0
+RECHECK_CONFIRM = 2  # consecutive confident disagreements before a label swap
 KINDS = {
     "MASK": "complementary_binaural_source_estimates",
     "AUXIVA": "independent_binaural_source_estimates",
@@ -120,7 +121,8 @@ def with_compute_slot(result: Separation, config: StreamingConfig = CONFIG,
 
 
 def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
-             config: StreamingConfig = CONFIG, calibration_seconds: float = CALIBRATION_SECONDS
+             config: StreamingConfig = CONFIG, calibration_seconds: float = CALIBRATION_SECONDS,
+             recheck_seconds: float | None = None, recheck_confirm: int = RECHECK_CONFIRM
              ) -> Separation:
     """Run the existing engines without future data or access to clean references.
 
@@ -128,7 +130,17 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
     idealized schedule. The engine emits nominal frame start e-N, so writes
     are scheduled N samples later, including the block collection time.
     Availability is recorded on the same clock as the unprocessed direct path.
+
+    Identity safeguard (AuxIVA only, off by default): after calibration, every
+    ``recheck_seconds`` (rounded up to a hop) the same template rule is applied
+    to the current estimated mixing matrix. A confident assignment (margin >=
+    MARGIN_DB) that differs from the current labels for ``recheck_confirm``
+    consecutive checks swaps the labels from that block's emission on. An ambiguous
+    or silent first decision is adopted at the first confident check. Only
+    past mixture data and the measured HRIR templates are used.
     """
+    if recheck_seconds is not None and (recheck_seconds <= 0 or recheck_confirm < 1):
+        raise ValueError("recheck interval must be positive and confirmations >= 1")
     mixture = np.asarray(mixture, dtype=np.float64)
     if (mixture.ndim != 2 or mixture.shape[1] != 2 or not len(mixture)
             or not np.isfinite(mixture).all()):
@@ -149,6 +161,11 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
     else:
         raise ValueError(f"unknown method: {method}")
 
+    recheck_every = (None if recheck_seconds is None else
+                     int(np.ceil(recheck_seconds * config.sample_rate / hop)) * hop)
+    switches: list[dict] = []
+    rechecks: list[dict] = []
+    pending = checks = 0
     output = np.zeros((len(mixture), 2, 2), dtype=np.float64)
     first_available = None
     trace, times = [], []
@@ -169,6 +186,21 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
                 else:
                     decision["status"] = "silent_prefix"
                 decision["decision_sample"] = end
+        elif (method == "AUXIVA" and recheck_every and end > calibration_end
+              and (end - calibration_end) % recheck_every == 0 and actual_end == end):
+            labels, data = assign_by_spatial_templates(engine.mixing_matrix(), templates, MARGIN_DB)
+            rechecks.append(dict(sample=end, proposed=labels, current=order,
+                                 costs_dB=data.get("assignment_costs_dB_identity_swap"),
+                                 margin_dB=data.get("margin_dB")))
+            if labels is not None and labels != order:
+                pending += 1
+                if pending >= recheck_confirm:
+                    switches.append(dict(sample=end, previous=order, new=labels,
+                                         margin_dB=data["margin_dB"]))
+                    order, pending = labels, 0
+            else:
+                pending = 0
+            checks += 1
         stop = min(end + hop, len(mixture))
         nominal_start = start - config.delay_samples
         active = nominal_start >= 0 and order is not None and end < stop
@@ -184,12 +216,18 @@ def separate(mixture: np.ndarray, templates: np.ndarray, method: str,
                           components_for_A_B=order if active else None))
     if not np.isfinite(output).all():
         raise ValueError("nonfinite separation output")
+    if recheck_every is not None:
+        decision = decision | dict(safeguard=dict(recheck_samples=recheck_every,
+                                                  confirmations=recheck_confirm, checks=checks,
+                                                  switches=switches, rechecks=rechecks))
     return Separation(output, trace, first_available, decision, np.asarray(times),
                       getattr(engine, "rejected_updates", 0), config.n_fft)
 
 
 def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
-                method: str, config: StreamingConfig = CONFIG) -> Separation:
+                method: str, config: StreamingConfig = CONFIG,
+                calibration_seconds: float = CALIBRATION_SECONDS,
+                recheck_seconds: float | None = None) -> Separation:
     """Adapter intentionally opens only mixture.wav and uses measured head coordinates."""
     import soundfile as sf
 
@@ -203,4 +241,7 @@ def infer_scene(directory: Path, metadata: dict, hrirs: dict, spatial: dict,
             raise ValueError("direction does not match frozen head-relative measurement index")
     templates, _ = sampled_hrir_templates(hrirs[a["azimuth_deg"]], hrirs[b["azimuth_deg"]],
                                           config.n_fft)
-    return separate(mixture, templates, method, config)
+    if calibration_seconds == CALIBRATION_SECONDS and recheck_seconds is None:
+        return separate(mixture, templates, method, config)  # frozen call, unchanged
+    return separate(mixture, templates, method, config, calibration_seconds=calibration_seconds,
+                    recheck_seconds=recheck_seconds)

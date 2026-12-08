@@ -1,0 +1,15 @@
+[GpuQueue] job=104 start=2026-12-08T14:01:11+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\86c4006459a58a9f7d473d5cf36011b2aa76122c
+items=594 probe_s=4.199 workers=12 projected_s=299 max_s=3000
+51/594 scored; elapsed_s=26
+101/594 scored; elapsed_s=46
+151/594 scored; elapsed_s=66
+201/594 scored; elapsed_s=86
+251/594 scored; elapsed_s=102
+301/594 scored; elapsed_s=119
+351/594 scored; elapsed_s=137
+401/594 scored; elapsed_s=155
+451/594 scored; elapsed_s=172
+501/594 scored; elapsed_s=191
+551/594 scored; elapsed_s=208
+lambda x real complete: D=768, 594 calls, 72 reuse checks, 0 mismatches
+[GpuQueue] end=2026-12-08T14:05:03+00:00 exit=0

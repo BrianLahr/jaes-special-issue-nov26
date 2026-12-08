@@ -1,0 +1,12 @@
+[GpuQueue] job=90 start=2026-12-08T12:44:20+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\86c4006459a58a9f7d473d5cf36011b2aa76122c
+block=leakage items=900 probe_s=3.523 workers=12 projected_s=364 max_s=3000
+101/900 scored; elapsed_s=39
+201/900 scored; elapsed_s=71
+301/900 scored; elapsed_s=104
+401/900 scored; elapsed_s=132
+501/900 scored; elapsed_s=159
+601/900 scored; elapsed_s=187
+701/900 scored; elapsed_s=226
+801/900 scored; elapsed_s=264
+surface complete: block=leakage, 900 calls, 0 reuse checks, 0 mismatches
+[GpuQueue] end=2026-12-08T12:49:27+00:00 exit=0

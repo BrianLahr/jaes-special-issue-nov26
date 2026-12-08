@@ -1,0 +1,153 @@
+"""diagnostic-010: blocking-matrix reference, small variants, mismatch geometry."""
+import hashlib
+import json
+from argparse import Namespace
+
+import numpy as np
+import pytest
+import soundfile as sf
+import torch
+
+from aar_pilot import evaluate_tasnet as ev
+from aar_pilot.render_mismatch import target_azimuth
+from aar_pilot.tasnet import (DELIVERY, STRIDE, VARIANTS, blocking_reference, build_model,
+                              count_parameters, receptive_seconds)
+
+TINY = dict(n_basis=16, bottleneck=8, hidden=16, blocks=3, repeats=2)
+
+
+def _hrir(k=64, seed=0):
+    rng = np.random.default_rng(seed)
+    decay = np.exp(-np.arange(k) / 12)
+    return torch.from_numpy(rng.normal(size=(2, k)) * decay)
+
+
+def _image(s, h):
+    return np.stack([np.convolve(s, h[i].numpy())[:len(s)] for i in range(2)])
+
+
+def test_blocking_reference_cancels_the_look_direction_exactly():
+    h = _hrir()
+    s = np.random.default_rng(1).normal(size=4000)
+    x = torch.from_numpy(_image(s, h))[None]
+    u = blocking_reference(x, h)
+    assert u.shape == (1, 1, 4000)
+    assert float(u.abs().max()) < 1e-12 * float(x.abs().max())
+    # another direction does not cancel
+    other = torch.from_numpy(_image(s, _hrir(seed=2)))[None]
+    assert float(blocking_reference(other, h).square().mean()) > 1e-3 * float(other.square().mean())
+
+
+def test_blocking_reference_is_causal():
+    h = _hrir()
+    x = torch.randn(1, 2, 3000, dtype=torch.float64)
+    y = x.clone()
+    y[..., 1500:] += 1.0
+    np.testing.assert_array_equal(blocking_reference(x, h)[..., :1500].numpy(),
+                                  blocking_reference(y, h)[..., :1500].numpy())
+
+
+@pytest.mark.parametrize("phase", [0, 1, STRIDE - 1])
+def test_reference_network_delivered_stream_ignores_future_samples(phase):
+    torch.manual_seed(3)
+    model = build_model("small-ref", TINY, _hrir()).double().eval()
+    x = torch.randn(1, 2, STRIDE * 120, dtype=torch.float64)
+    k = STRIDE * 60 + phase
+    y = x.clone()
+    y[..., k:] += torch.randn_like(y[..., k:])
+    with torch.no_grad():
+        a, b = model.deliver(x), model.deliver(y)
+    np.testing.assert_array_equal(a[..., :k].numpy(), b[..., :k].numpy())
+    assert not torch.equal(a[..., k + DELIVERY:], b[..., k + DELIVERY:])
+
+
+def test_small_variants_match_the_preregistered_budget():
+    raw = build_model("raw")
+    small_raw, small_ref = build_model("small-raw"), build_model("small-ref", reference=_hrir(294))
+    assert count_parameters(raw) == 2_921_655  # diagnostic-008 model unchanged
+    assert count_parameters(small_raw) <= count_parameters(raw) / 5
+    assert receptive_seconds(small_raw) == receptive_seconds(small_ref)
+    # the only differences: the third encoder and the input width of norm + bottleneck
+    a, b = dict(small_raw.named_parameters()), dict(small_ref.named_parameters())
+    assert set(b) - set(a) == {"ref_encoder.weight"}
+    assert {n for n in a if a[n].shape != b[n].shape} == {"norm.norm.weight", "norm.norm.bias", "bottleneck.weight"}
+    with pytest.raises(ValueError):
+        build_model("small-ref")
+    with pytest.raises(ValueError):
+        build_model("small-raw", reference=_hrir())
+
+
+def test_reference_hrirs_travel_with_the_checkpoint(tmp_path):
+    from test_evaluate_tasnet import _fake_run
+
+    run = tmp_path / "run"
+    digest = _fake_run(run)
+    torch.manual_seed(0)
+    h = _hrir(50)
+    model = build_model("small-ref", TINY, h)
+    ckpt = tmp_path / "best.pt"
+    torch.save(dict(model=model.state_dict(), config=dict(variant="small-ref", smoke=False, size=TINY,
+                                                          reference_taps=50, delivery_samples=96),
+                    epoch=1, val_loss=0.0), ckpt)
+    loaded, _ = ev.load_model(ckpt, torch.device("cpu"))
+    torch.testing.assert_close(loaded.reference, h.float())
+    out = tmp_path / "inference"
+    ev.infer(Namespace(checkpoint=ckpt, run=run, manifest_sha256=digest, output=out, cpu=True))
+    assert json.loads((out / "manifest.json").read_text())["causality_check"]["ok"]
+
+
+def test_mismatch_run_needs_no_declared_digest_but_frozen_run_does(tmp_path):
+    from test_evaluate_tasnet import _fake_run
+
+    run = tmp_path / "run"
+    _fake_run(run)
+    model = build_model("small-raw", TINY)
+    ckpt = tmp_path / "best.pt"
+    torch.save(dict(model=model.state_dict(), config=dict(variant="small-raw", smoke=False, size=TINY,
+                                                          reference_taps=None, delivery_samples=96)), ckpt)
+    with pytest.raises(ValueError):
+        ev.infer(Namespace(checkpoint=ckpt, run=run, manifest_sha256=None, output=tmp_path / "a", cpu=True))
+    manifest = json.loads((run / "manifest.json").read_text())
+    (run / "manifest.json").write_text(json.dumps(manifest | dict(kind="diagnostic-010 mismatch",
+                                                                   target_offset_deg=4.0)))
+    ev.infer(Namespace(checkpoint=ckpt, run=run, manifest_sha256=None, output=tmp_path / "b", cpu=True))
+    meta = json.loads((tmp_path / "b" / "manifest.json").read_text())
+    assert meta["target_offset_deg"] == 4.0
+    assert meta["run_manifest_sha256"] == hashlib.sha256((run / "manifest.json").read_bytes()).hexdigest()
+
+
+def test_target_moves_towards_the_interferer():
+    case = dict(case_id="c", side=-1, separation_deg=20,
+                head_relative_sources=[dict(azimuth_deg=0.0), dict(azimuth_deg=-20.0)])
+    assert target_azimuth(case, 4) == -4 and target_azimuth(case, 0) == 0
+    assert target_azimuth(dict(case, side=1, head_relative_sources=[dict(azimuth_deg=0.0),
+                                                                     dict(azimuth_deg=120.0)],
+                               separation_deg=120), 10) == 10
+    with pytest.raises(ValueError):
+        target_azimuth(case, 20)
+
+
+def test_old_checkpoints_still_load(tmp_path):
+    """diagnostic-008 configs have no 'size' or 'reference_taps'."""
+    from aar_pilot.train_tasnet import SMOKE
+    model = build_model("spatial", SMOKE)
+    ckpt = tmp_path / "old.pt"
+    torch.save(dict(model=model.state_dict(), config=dict(variant="spatial", smoke=True, delivery_samples=96)), ckpt)
+    loaded, _ = ev.load_model(ckpt, torch.device("cpu"))
+    assert loaded.spatial and not loaded.use_reference
+    assert set(VARIANTS) == {"raw", "spatial", "small-raw", "small-ref"}
+
+
+def test_benefit_uses_frozen_unproc_when_recorded_and_fresh_otherwise(tmp_path):
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / "a.json").write_text(json.dumps(dict(scores=dict(UNPROC=0.60))))
+    (tmp_path / "records" / "b.json").write_text(json.dumps(dict(scores={})))
+    scored = [dict(case_id=c, condition="UNPROC", Q=q) for c, q in (("a", 0.61), ("b", 0.70))]
+    scored += [dict(case_id=c, condition=k, Q=0.8, **{"lambda": lam})
+               for c in "ab" for k in ev.CONDITIONS for lam in ev.LAMBDAS]
+    rows, unproc, check = ev.with_benefit(scored, tmp_path)
+    assert unproc == {"a": 0.60, "b": 0.70} and check == {"a": pytest.approx(0.01)}
+    assert {round(r["B"], 9) for r in rows if r["case_id"] == "a"} == {0.2}
+    assert {round(r["B"], 9) for r in rows if r["case_id"] == "b"} == {0.1}
+    with pytest.raises(ValueError):
+        ev.with_benefit(scored[:-1], tmp_path)

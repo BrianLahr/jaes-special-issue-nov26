@@ -1,0 +1,25 @@
+[GpuQueue] job=113 start=2026-12-08T14:49:08+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\86c4006459a58a9f7d473d5cf36011b2aa76122c
+items=594 probe_s=3.894 workers=12 projected_s=282 max_s=3000
+51/594 scored; elapsed_s=25
+101/594 scored; elapsed_s=43
+151/594 scored; elapsed_s=61
+201/594 scored; elapsed_s=80
+251/594 scored; elapsed_s=100
+301/594 scored; elapsed_s=121
+351/594 scored; elapsed_s=143
+401/594 scored; elapsed_s=163
+D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:140: RuntimeWarning: divide by zero encountered in scalar divide
+  abs(np.log10(np.linalg.norm(left_ear_clean) / np.linalg.norm(left_ear_noisy)))
+D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:298: RuntimeWarning: divide by zero encountered in scalar divide
+  left_improved[n, m - n_frames] = np.sum(
+D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:301: RuntimeWarning: divide by zero encountered in scalar divide
+  right_improved[n, m - n_frames] = np.sum(
+D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:304: RuntimeWarning: invalid value encountered in scalar divide
+  dl_interm[n, m - n_frames] = np.sum(left_ear_clean_n * left_ear_noisy_n) / (
+D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:307: RuntimeWarning: invalid value encountered in scalar divide
+  dr_interm[n, m - n_frames] = np.sum(
+451/594 scored; elapsed_s=183
+501/594 scored; elapsed_s=202
+551/594 scored; elapsed_s=221
+lambda x real complete: D=768, 594 calls, 72 reuse checks, 0 mismatches
+[GpuQueue] end=2026-12-08T14:53:11+00:00 exit=0

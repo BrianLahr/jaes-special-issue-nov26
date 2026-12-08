@@ -202,14 +202,18 @@ def main(args: argparse.Namespace) -> None:
     verify_parent(args.parent)
     run = args.run.resolve()
     manifest_hash = checksum(run / "manifest.json")
-    expected = EXPECTED_MANIFESTS.get(args.delay, args.manifest_sha256)
-    if args.delay in EXPECTED_MANIFESTS and args.manifest_sha256 not in (None, expected):
+    pooled = "scene_pool_sha256" in read(run / "manifest.json")
+    # diagnostic-011 pool runs have their own frozen hash, given on the command line.
+    expected = args.manifest_sha256 if pooled else EXPECTED_MANIFESTS.get(args.delay, args.manifest_sha256)
+    if not pooled and args.delay in EXPECTED_MANIFESTS and args.manifest_sha256 not in (None, expected):
         raise ValueError("--manifest-sha256 disagrees with the frozen manifest for this delay")
     if expected is None or manifest_hash != expected:
         raise ValueError(f"unexpected frozen manifest for D={args.delay}: {manifest_hash}")
     manifest = read(run / "manifest.json")
-    if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
-        raise ValueError("expected the frozen 18-case validation grid")
+    if pooled and args.with_level:
+        raise ValueError("--with-level uses the original validation cases only")
+    if manifest["split"] not in ("validation", "extra") or len(manifest["cases"]) != 18:
+        raise ValueError("expected a frozen 18-case validation or extra (diagnostic-011) grid")
     cases = {case["case_id"]: case for case in manifest["cases"]}
     records = {cid: read(run / "records" / f"{cid}.json") for cid in cases}
 

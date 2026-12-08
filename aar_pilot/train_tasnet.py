@@ -1,9 +1,13 @@
-"""Train NET-RAW or NET-SPATIAL for diagnostic-008 (resumable, hard wall-clock cap).
+"""Train a MIMO TasNet variant (resumable, hard wall-clock cap).
+
+diagnostic-008: NET-RAW, NET-SPATIAL (full size). diagnostic-010: NET-SMALL-RAW and
+NET-SMALL-REF (small size; REF adds the look-direction blocking-matrix reference).
 
 Loss: negative SNR on both ears between the delivered stream (decoder output delayed by
 DELIVERY = 96 samples) and the clean, unshifted binaural target image delayed by exactly
 DELIVERY samples; no lag search. Hyperparameters are frozen in
-runs/diagnostic-008/PREREGISTRATION.md; the only difference between variants is --variant.
+runs/diagnostic-008/PREREGISTRATION.md and runs/diagnostic-010/PREREGISTRATION.md; the only
+difference between variants is --variant.
 """
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from aar_pilot.tasnet import DELIVERY, MIMOTasNet, count_parameters, receptive_seconds, snr_loss  # noqa: E402
+from aar_pilot.tasnet import DELIVERY, VARIANTS, build_model, count_parameters, receptive_seconds, snr_loss  # noqa: E402
 from aar_pilot.tasnet_data import SceneSampler, load_hrirs, speaker_split  # noqa: E402
 
 SEED = 20261207
@@ -53,6 +57,13 @@ def checksum(path: Path) -> str:
     return h.hexdigest()
 
 
+def look_direction_hrir(hrirs: dict) -> torch.Tensor:
+    """The measured 0 deg HRIR pair (h_L0, h_R0) used to render every training target."""
+    if 0.0 not in hrirs:
+        raise ValueError("no measured HRIR at 0 deg")
+    return torch.from_numpy(np.stack(hrirs[0.0]).astype(np.float64))
+
+
 def delivered_loss(model, mixture, target):
     out = model.deliver(mixture)[..., DELIVERY:]
     return snr_loss(out, target[..., :target.shape[-1] - DELIVERY])
@@ -72,7 +83,8 @@ def train(args) -> None:
     hrirs = load_hrirs(args.sofa)
     train_sampler = SceneSampler(args.ears, split["train"], hrirs, SEED)
     val_sampler = SceneSampler(args.ears, split["internal_validation"], hrirs, SEED + 1)
-    model = MIMOTasNet(spatial=args.variant == "spatial", **(SMOKE if args.smoke else {})).to(device)
+    reference = look_direction_hrir(hrirs) if VARIANTS[args.variant]["reference"] else None
+    model = build_model(args.variant, SMOKE if args.smoke else None, reference).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-5)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=3)
     use_amp = device.type == "cuda" and not args.no_amp
@@ -82,6 +94,8 @@ def train(args) -> None:
     config = dict(variant=args.variant, smoke=args.smoke, seed=SEED, batch=args.batch, lr=args.lr,
                   steps_per_epoch=args.steps_per_epoch, val_examples=args.val_examples,
                   max_hours=args.max_hours, amp=use_amp, delivery_samples=DELIVERY,
+                  size=SMOKE if args.smoke else VARIANTS[args.variant]["size"],
+                  reference_taps=None if reference is None else int(reference.shape[-1]),
                   parameters=count_parameters(model), receptive_s=receptive_seconds(model),
                   split=split, n_train_files=len(train_sampler.files),
                   n_val_files=len(val_sampler.files), device=str(device),
@@ -181,7 +195,7 @@ def train(args) -> None:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--variant", choices=("raw", "spatial"), required=True)
+    p.add_argument("--variant", choices=tuple(VARIANTS), required=True)
     p.add_argument("--ears", type=Path, required=True)
     p.add_argument("--sofa", type=Path, required=True)
     p.add_argument("--scenes-manifest", type=Path, required=True)

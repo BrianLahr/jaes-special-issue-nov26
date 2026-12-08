@@ -1,0 +1,42 @@
+[GpuQueue] job=75 start=2026-12-08T05:13:44+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\33bef632784e03feb3f48c8c8f81c4daea0413f0
+epoch 1 train -6.859 val -8.519 step 0.531s elapsed 0.17 h
+epoch 2 train -8.432 val -9.880 step 0.527s elapsed 0.31 h
+epoch 3 train -11.066 val -12.421 step 0.527s elapsed 0.46 h
+epoch 4 train -13.102 val -13.878 step 0.528s elapsed 0.61 h
+epoch 5 train -14.272 val -14.843 step 0.527s elapsed 0.76 h
+epoch 6 train -15.001 val -15.325 step 0.527s elapsed 0.91 h
+epoch 7 train -15.409 val -15.492 step 0.527s elapsed 1.06 h
+epoch 8 train -15.705 val -15.931 step 0.527s elapsed 1.21 h
+epoch 9 train -15.942 val -16.160 step 0.527s elapsed 1.35 h
+epoch 10 train -16.177 val -16.342 step 0.527s elapsed 1.50 h
+epoch 11 train -16.325 val -16.442 step 0.527s elapsed 1.65 h
+epoch 12 train -16.544 val -16.614 step 0.527s elapsed 1.80 h
+epoch 13 train -16.648 val -16.794 step 0.527s elapsed 1.95 h
+epoch 14 train -16.765 val -16.875 step 0.527s elapsed 2.10 h
+epoch 15 train -16.881 val -16.935 step 0.527s elapsed 2.24 h
+epoch 16 train -16.976 val -17.017 step 0.527s elapsed 2.39 h
+epoch 17 train -17.058 val -17.098 step 0.527s elapsed 2.54 h
+epoch 18 train -17.160 val -17.115 step 0.527s elapsed 2.69 h
+epoch 19 train -17.279 val -17.139 step 0.527s elapsed 2.84 h
+epoch 20 train -17.308 val -17.237 step 0.527s elapsed 2.99 h
+epoch 21 train -17.281 val -17.424 step 0.527s elapsed 3.14 h
+epoch 22 train -17.390 val -17.495 step 0.527s elapsed 3.28 h
+epoch 23 train -17.511 val -17.465 step 0.527s elapsed 3.43 h
+epoch 24 train -17.604 val -17.597 step 0.527s elapsed 3.58 h
+epoch 25 train -17.702 val -17.722 step 0.527s elapsed 3.73 h
+epoch 26 train -17.822 val -17.903 step 0.527s elapsed 3.88 h
+epoch 27 train -18.100 val -18.043 step 0.527s elapsed 4.03 h
+epoch 28 train -18.282 val -18.271 step 0.527s elapsed 4.17 h
+epoch 29 train -18.363 val -18.393 step 0.527s elapsed 4.32 h
+epoch 30 train -18.469 val -18.433 step 0.527s elapsed 4.47 h
+epoch 31 train -18.591 val -18.461 step 0.527s elapsed 4.62 h
+epoch 32 train -18.571 val -18.451 step 0.527s elapsed 4.77 h
+epoch 33 train -18.595 val -18.455 step 0.527s elapsed 4.92 h
+epoch 34 train -18.709 val -18.501 step 0.527s elapsed 5.06 h
+epoch 35 train -18.781 val -18.530 step 0.527s elapsed 5.21 h
+epoch 36 train -18.835 val -18.814 step 0.527s elapsed 5.36 h
+epoch 37 train -18.797 val -18.839 step 0.527s elapsed 5.51 h
+epoch 38 train -18.827 val -18.804 step 0.527s elapsed 5.66 h
+epoch 39 train -18.953 val -18.882 step 0.527s elapsed 5.81 h
+stopped: time budget; best val -18.882
+[GpuQueue] end=2026-12-08T11:04:01+00:00 exit=0

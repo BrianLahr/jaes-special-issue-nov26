@@ -7,6 +7,10 @@ strictly causal, low-latency configuration on the pipeline clock (44.1 kHz):
 * optional spatial features (NET-SPATIAL): cos IPD, sin IPD and ILD of a past-only STFT
   (sqrt-free Hann window of W=1024 samples ending on the same sample as the encoder frame,
   hop S); NET-RAW omits them and everything else is identical;
+* optional physical noise reference (diagnostic-010, NET-REF): the GSC blocking-matrix
+  signal u = h_R0 * x_L - h_L0 * x_R built with the measured look-direction HRIR pair
+  (h_L0, h_R0). A source at the look direction cancels exactly in u; u is a causal FIR
+  (no added latency) and feeds a third linear encoder whose output joins the features;
 * per-frame LayerNorm over channels (causal), 1x1 bottleneck, causal TCN (left padding
   only, no BatchNorm, no lookahead), sigmoid masks on E_L and E_R, two linear decoders;
 * single output: the binaural image (L, R) of the target in the look direction.
@@ -61,6 +65,22 @@ class CausalBlock(nn.Module):
         return x + self.res(y), self.skip(y)
 
 
+def blocking_reference(x: torch.Tensor, hrir: torch.Tensor) -> torch.Tensor:
+    """u = h_R0 * x_L - h_L0 * x_R (causal FIR, same length as x), computed in float32+.
+
+    x: (B, 2, N); hrir: (2, K) = (h_L0, h_R0). Output (B, 1, N); u[n] uses x[<= n] only.
+    """
+    with torch.autocast(x.device.type, enabled=False):
+        dtype = torch.promote_types(x.dtype, torch.float32)
+        x, h = x.to(dtype), hrir.to(dtype)
+        k = h.shape[-1]
+        padded = nn.functional.pad(x, (k - 1, 0))
+        kernel = h.flip(-1)                                   # convolution, not correlation
+        left = nn.functional.conv1d(padded[:, :1], kernel[1].view(1, 1, k))   # h_R0 * x_L
+        right = nn.functional.conv1d(padded[:, 1:], kernel[0].view(1, 1, k))  # h_L0 * x_R
+        return left - right
+
+
 def spatial_features(x: torch.Tensor, window: torch.Tensor, frames: int) -> torch.Tensor:
     """cos IPD, sin IPD, ILD per bin; frame t ends on input sample tS + S - 1."""
     with torch.autocast(x.device.type, enabled=False):  # FFT and logs in float32
@@ -82,13 +102,19 @@ def _spatial_features(x, window, frames):
 
 class MIMOTasNet(nn.Module):
     def __init__(self, spatial: bool, n_basis: int = 256, bottleneck: int = 128, hidden: int = 256,
-                 kernel: int = 3, blocks: int = 9, repeats: int = 3):
+                 kernel: int = 3, blocks: int = 9, repeats: int = 3, reference: torch.Tensor | None = None):
         super().__init__()
         self.spatial = spatial
+        self.use_reference = reference is not None
+        if self.use_reference:
+            if reference.ndim != 2 or reference.shape[0] != 2:
+                raise ValueError("reference must be the (2, K) look-direction HRIR pair")
+            self.register_buffer("reference", reference.detach().clone().float())  # saved in state_dict
+            self.ref_encoder = nn.Conv1d(1, n_basis, WIN, stride=STRIDE, bias=False)
         self.encoders = nn.ModuleList(nn.Conv1d(1, n_basis, WIN, stride=STRIDE, bias=False) for _ in range(2))
         self.decoders = nn.ModuleList(nn.ConvTranspose1d(n_basis, 1, WIN, stride=STRIDE, bias=False)
                                       for _ in range(2))
-        features = 2 * n_basis + (3 * (SPATIAL_WIN // 2 + 1) if spatial else 0)
+        features = (3 if self.use_reference else 2) * n_basis + (3 * (SPATIAL_WIN // 2 + 1) if spatial else 0)
         self.register_buffer("window", torch.hann_window(SPATIAL_WIN, periodic=True), persistent=False)
         self.norm = ChannelNorm(features)
         self.bottleneck = nn.Conv1d(features, bottleneck, 1)
@@ -108,7 +134,12 @@ class MIMOTasNet(nn.Module):
         frames = n // STRIDE
         padded = nn.functional.pad(x, (WIN - STRIDE, 0))
         enc = [torch.relu(e(padded[:, i:i + 1]))[..., :frames] for i, e in enumerate(self.encoders)]
-        feats = enc + ([spatial_features(x, self.window, frames)] if self.spatial else [])
+        feats = list(enc)
+        if self.use_reference:
+            u = nn.functional.pad(blocking_reference(x, self.reference), (WIN - STRIDE, 0)).to(padded.dtype)
+            feats.append(torch.relu(self.ref_encoder(u))[..., :frames])
+        if self.spatial:
+            feats.append(spatial_features(x, self.window, frames))
         y = self.bottleneck(self.norm(torch.cat(feats, dim=1)))
         skip = 0
         for block in self.tcn:
@@ -140,5 +171,25 @@ def receptive_seconds(model: MIMOTasNet) -> float:
     return model.receptive_frames * STRIDE / FS
 
 
-__all__ = ["MIMOTasNet", "snr_loss", "FS", "WIN", "STRIDE", "DELIVERY", "SPATIAL_WIN",
+# Model sizes. FULL = diagnostic-008; SMALL = diagnostic-010 (frozen in its pre-registration).
+FULL = dict(n_basis=256, bottleneck=128, hidden=256, blocks=9, repeats=3)
+SMALL = dict(n_basis=128, bottleneck=64, hidden=128, blocks=9, repeats=2)
+VARIANTS = {
+    "raw": dict(size=FULL, spatial=False, reference=False),
+    "spatial": dict(size=FULL, spatial=True, reference=False),
+    "small-raw": dict(size=SMALL, spatial=False, reference=False),
+    "small-ref": dict(size=SMALL, spatial=False, reference=True),
+}
+
+
+def build_model(variant: str, size_override: dict | None = None,
+                reference: torch.Tensor | None = None) -> MIMOTasNet:
+    """Model for a named variant; ``reference`` (look-direction HRIR pair) only for *-ref."""
+    spec = VARIANTS[variant]
+    if spec["reference"] != (reference is not None):
+        raise ValueError(f"variant {variant} {'needs' if spec['reference'] else 'takes no'} reference HRIRs")
+    return MIMOTasNet(spec["spatial"], **(size_override or spec["size"]), reference=reference)
+
+
+__all__ = ["MIMOTasNet", "build_model", "blocking_reference", "VARIANTS", "FULL", "SMALL", "snr_loss", "FS", "WIN", "STRIDE", "DELIVERY", "SPATIAL_WIN",
            "count_parameters", "receptive_seconds", "math"]

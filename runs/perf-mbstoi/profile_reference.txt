@@ -1,0 +1,48 @@
+﻿samples (264906, 2) 44100
+value=np.float64(0.8223647624554882) wall=3.232s
+         3226272 function calls in 4.178 seconds
+
+   Ordered by: internal time
+   List reduced from 126 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    14715    0.706    0.000    0.773    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:259(_secondpartfunc)
+    14715    0.632    0.000    0.694    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:292(_thirdpartfunc)
+        1    0.471    0.471    3.718    3.718 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:14(equalisation_cancellation)
+    14715    0.416    0.000    0.686    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:225(_firstpartfunc)
+    14715    0.345    0.000    0.437    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:326(_fourthpartfunc)
+   191135    0.300    0.000    0.300    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+   146987    0.141    0.000    0.441    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:66(_wrapreduction)
+   142080    0.106    0.000    0.530    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:2304(sum)
+        1    0.085    0.085    4.178    4.178 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:27(mbstoi)
+    29431    0.076    0.000    0.193    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\_methods.py:115(_mean)
+        4    0.067    0.017    0.067    0.017 {built-in method scipy.fft._pocketfft.pypocketfft.r2c}
+   146987    0.067    0.000    0.067    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:67(<dictcomp>)
+    29434    0.066    0.000    0.175    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\lib\_shape_base_impl.py:515(expand_dims)
+   132480    0.055    0.000    0.090    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:48(_wrapfunc)
+    29431    0.050    0.000    0.056    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\_methods.py:73(_count_reduce_items)
+
+
+         3226272 function calls in 4.178 seconds
+
+   Ordered by: cumulative time
+   List reduced from 126 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.085    0.085    4.178    4.178 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi.py:27(mbstoi)
+        1    0.471    0.471    3.718    3.718 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:14(equalisation_cancellation)
+    14715    0.706    0.000    0.773    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:259(_secondpartfunc)
+    14715    0.632    0.000    0.694    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:292(_thirdpartfunc)
+    14715    0.416    0.000    0.686    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:225(_firstpartfunc)
+   142080    0.106    0.000    0.530    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:2304(sum)
+   146987    0.141    0.000    0.441    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:66(_wrapreduction)
+    14715    0.345    0.000    0.437    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\clarity\evaluator\mbstoi\mbstoi_utils.py:326(_fourthpartfunc)
+   191135    0.300    0.000    0.300    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    29431    0.028    0.000    0.221    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:3699(mean)
+    29431    0.076    0.000    0.193    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\_methods.py:115(_mean)
+    29434    0.066    0.000    0.175    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\lib\_shape_base_impl.py:515(expand_dims)
+   132450    0.043    0.000    0.133    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:604(transpose)
+   132480    0.055    0.000    0.090    0.000 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\numpy\_core\fromnumeric.py:48(_wrapfunc)
+        4    0.001    0.000    0.083    0.021 D:\brian\Python\jaes\mbstoi-venv\Lib\site-packages\scipy\signal\_signaltools.py:3568(resample)
+
+

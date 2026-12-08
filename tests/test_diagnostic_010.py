@@ -135,7 +135,7 @@ def test_old_checkpoints_still_load(tmp_path):
     torch.save(dict(model=model.state_dict(), config=dict(variant="spatial", smoke=True, delivery_samples=96)), ckpt)
     loaded, _ = ev.load_model(ckpt, torch.device("cpu"))
     assert loaded.spatial and not loaded.use_reference
-    assert set(VARIANTS) == {"raw", "spatial", "small-raw", "small-ref"}
+    assert set(VARIANTS) == {"raw", "spatial", "small-raw", "small-ref", "small-refmulti"}
 
 
 def test_benefit_uses_frozen_unproc_when_recorded_and_fresh_otherwise(tmp_path):
@@ -187,3 +187,36 @@ def test_target_jitter_changes_only_the_target_direction(monkeypatch):
 def test_target_jitter_must_stay_inside_the_interferer_exclusion(monkeypatch):
     with pytest.raises(ValueError):
         _fake_sampler(monkeypatch, 10.0)
+
+
+def test_multi_null_reference_cancels_each_of_its_directions():
+    rng = np.random.default_rng(5)
+    pairs = torch.stack([_hrir(48, seed) for seed in range(3)])      # (3, 2, K)
+    for j in range(3):
+        s = rng.normal(size=4000)
+        x = torch.from_numpy(_image(s, pairs[j]))[None]
+        u = blocking_reference(x, pairs)
+        assert u.shape == (1, 3, 4000)
+        assert float(u[0, j].abs().max()) < 1e-9 * float(x.abs().max())
+        others = [i for i in range(3) if i != j]
+        assert all(float(u[0, i].abs().max()) > 1e-3 for i in others)
+        # one pair gives the single-reference result (multi-channel conv: same up to rounding)
+        assert torch.allclose(blocking_reference(x, pairs[j]), u[:, j:j + 1], rtol=0, atol=1e-12)
+
+
+def test_multi_null_network_is_causal_and_loads_from_its_checkpoint(tmp_path):
+    pairs = torch.stack([_hrir(32, seed) for seed in range(5)])
+    model = build_model("small-refmulti", TINY, pairs).eval()
+    x = torch.randn(1, 2, 64 * STRIDE)
+    y = torch.randn_like(x)
+    cut = 40 * STRIDE
+    y[..., :cut] = x[..., :cut]
+    with torch.no_grad():
+        a, b = model.deliver(x), model.deliver(y)
+    assert torch.equal(a[..., :cut], b[..., :cut])
+    from aar_pilot.train_tasnet import SMOKE  # noqa: F401
+    config = dict(variant="small-refmulti", smoke=False, size=TINY, delivery_samples=DELIVERY,
+                  reference_taps=32, reference_directions_deg=[-4.0, -2.0, 0.0, 2.0, 4.0])
+    torch.save(dict(model=model.state_dict(), config=config), tmp_path / "best.pt")
+    loaded, _ = ev.load_model(tmp_path / "best.pt", torch.device("cpu"))
+    assert torch.equal(loaded.reference, pairs.float())

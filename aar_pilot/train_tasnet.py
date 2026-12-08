@@ -26,7 +26,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from aar_pilot.tasnet import DELIVERY, VARIANTS, build_model, count_parameters, receptive_seconds, snr_loss  # noqa: E402
+from aar_pilot.tasnet import DELIVERY, MULTI_NULL_DEG, VARIANTS, build_model, count_parameters, receptive_seconds, snr_loss  # noqa: E402
 from aar_pilot.tasnet_data import SceneSampler, load_hrirs, speaker_split  # noqa: E402
 
 SEED = 20261207
@@ -57,11 +57,17 @@ def checksum(path: Path) -> str:
     return h.hexdigest()
 
 
-def look_direction_hrir(hrirs: dict) -> torch.Tensor:
-    """The measured 0 deg HRIR pair (h_L0, h_R0) used to render every training target."""
-    if 0.0 not in hrirs:
-        raise ValueError("no measured HRIR at 0 deg")
-    return torch.from_numpy(np.stack(hrirs[0.0]).astype(np.float64))
+def look_direction_hrir(hrirs: dict, directions: tuple[float, ...] | None = None) -> torch.Tensor:
+    """The measured 0 deg HRIR pair (h_L0, h_R0) used to render every training target, or the
+    (M, 2, K) stack of measured pairs at ``directions`` (multi-null reference)."""
+    if directions is None:
+        if 0.0 not in hrirs:
+            raise ValueError("no measured HRIR at 0 deg")
+        return torch.from_numpy(np.stack(hrirs[0.0]).astype(np.float64))
+    missing = [d for d in directions if d not in hrirs]
+    if missing:
+        raise ValueError(f"no measured HRIR at {missing}")
+    return torch.from_numpy(np.stack([np.stack(hrirs[d]) for d in directions]).astype(np.float64))
 
 
 def delivered_loss(model, mixture, target):
@@ -86,21 +92,24 @@ def train(args) -> None:
     train_sampler = SceneSampler(args.ears, split["train"], hrirs, SEED,
                                  target_jitter_deg=args.target_jitter_deg)
     val_sampler = SceneSampler(args.ears, split["internal_validation"], hrirs, SEED + 1)
-    reference = look_direction_hrir(hrirs) if VARIANTS[args.variant]["reference"] else None
+    null_dirs = MULTI_NULL_DEG if args.variant == "small-refmulti" else None
+    reference = look_direction_hrir(hrirs, null_dirs) if VARIANTS[args.variant]["reference"] else None
     model = build_model(args.variant, SMOKE if args.smoke else None, reference).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-5)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=3)
     use_amp = device.type == "cuda" and not args.no_amp
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
-    state = dict(epoch=0, best=float("inf"), bad=0, elapsed_s=0.0, nonfinite=0)
+    state = dict(epoch=0, best=float("inf"), best_sig=float("inf"), bad=0, elapsed_s=0.0, nonfinite=0)
     last, best_path, log_path = args.output / "last.pt", args.output / "best.pt", args.output / "log.csv"
     config = dict(variant=args.variant, smoke=args.smoke, seed=SEED, batch=args.batch, lr=args.lr,
                   steps_per_epoch=args.steps_per_epoch, val_examples=args.val_examples,
                   max_hours=args.max_hours, amp=use_amp, delivery_samples=DELIVERY,
                   target_jitter_deg=args.target_jitter_deg,
+                  patience=args.patience, min_delta_db=args.min_delta_db,
                   target_azimuths_deg=train_sampler.target_choices,
                   size=SMOKE if args.smoke else VARIANTS[args.variant]["size"],
                   reference_taps=None if reference is None else int(reference.shape[-1]),
+                  reference_directions_deg=None if reference is None else list(null_dirs or (0.0,)),
                   parameters=count_parameters(model), receptive_s=receptive_seconds(model),
                   split=split, n_train_files=len(train_sampler.files),
                   n_val_files=len(val_sampler.files), device=str(device),
@@ -172,9 +181,14 @@ def train(args) -> None:
             sched.step(val)
             state["epoch"] = epoch + 1
             state["elapsed_s"] = time.perf_counter() - started
+            # best.pt follows every improvement; the patience counter only resets on a
+            # *substantial* one (>= min_delta_db below the last substantial best), so training
+            # stops once `patience` epochs in a row add less than min_delta_db.
             improved = val < state["best"] - 1e-3
             if improved:
-                state["best"], state["bad"] = val, 0
+                state["best"] = val
+            if val < state.get("best_sig", float("inf")) - args.min_delta_db:
+                state["best_sig"], state["bad"] = val, 0
             else:
                 state["bad"] += 1
             log.writerow([epoch + 1, float(np.mean(losses)), val, opt.param_groups[0]["lr"],
@@ -216,6 +230,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--steps-per-epoch", type=int, default=1000)
     p.add_argument("--val-examples", type=int, default=256)
     p.add_argument("--patience", type=int, default=10)
+    p.add_argument("--min-delta-db", type=float, default=1e-3,
+                   help="validation must improve by at least this (dB) to reset the patience counter")
     p.add_argument("--max-epochs", type=int, default=0)
     p.add_argument("--workers", type=int, default=12)
     p.add_argument("--smoke", action="store_true", help="tiny model for pipeline tests only")

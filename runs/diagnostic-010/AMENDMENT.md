@@ -85,3 +85,34 @@ Duas consequências:
 ## Limites que continuam
 
 Uma cabeça (KEMAR), anecoico, só MBSTOI e uma semente. O erro de direção em passos de 2°, que é a grade medida do SOFA, não cobre erros contínuos.
+
+---
+
+# Emenda 2 (08/12/2026, ainda antes do disparo): parada por platô e referência com cinco nulos
+
+Pedido do Brian: deixar cada rede treinar até 15 h enquanto ainda melhorar de forma substancial, e maximizar a chance de a física ganhar em algum aspecto.
+
+## Parada (congelada)
+
+- Cada rede para quando **10 épocas seguidas** (10 000 passos) não melhoram a SNR de validação interna em **pelo menos 0,1 dB** em relação ao último melhor "substancial", ou ao atingir **15 h**.
+  - Opções: `--patience 10 --min-delta-db 0.1 --max-hours 15`.
+- O `best.pt` continua seguindo qualquer melhora. O LR segue o ReduceLROnPlateau do 008 (fator 0,5, paciência 3).
+- Com paradas diferentes, cada comparação é feita de duas formas:
+  1. no `best.pt` de cada rede, cada uma treinada até o seu platô;
+  2. pela curva do `log.csv` no mesmo tempo decorrido e na mesma época (H21).
+- **Duração:** pelo 008, o platô das redes pequenas deve vir antes do teto. As 5 redes somam algo entre ~20 e ~40 h na fila, com pior caso de 75 h. A fila é FIFO, e qualquer treino ainda não iniciado pode ser cancelado (`gpuqueue.py cancel ID`).
+
+## Quinto braço: NET-SMALL-REFMULTI-JIT4
+
+- **Referência com cinco nulos:** u_θ = h_R,θ ∗ x_L − h_L,θ ∗ x_R para θ ∈ {−4°, −2°, 0°, 2°, 4°}, num codificador de 5 canais. São 581 221 parâmetros (+6 % sobre a SMALL-RAW).
+- **Treino:** com o mesmo jitter de ±4°.
+- **Motivação:** a medição da seção 2 mostra que um nulo único some com 2–4° de erro. Com vários nulos, um deles sempre fica perto do alvo.
+- **Base na literatura:** é a ideia de restrições múltiplas ou de derivada para alargar o lóbulo principal num beamformer LCMV/GSC robusto (Er & Cantoni, *IEEE Trans. ASSP* 31(6), 1983; Hoshuyama et al. 1999).
+- **Cuidado:** os nulos caem exatamente na grade medida (passo de 2°), então dentro de ±4° eles são otimistas.
+  - O teste honesto para este braço é **δ = 10°**, fora de todos os nulos.
+  - O ideal seria uma HRTF de outra cabeça, ainda indisponível na RTX.
+
+## Hipóteses adicionais
+
+- **H28.** Em δ = 4°, B da NET-SMALL-REFMULTI-JIT4 é maior que o da NET-SMALL-RAW-JIT4 (média, e ≥ 12/18 cenas pareadas).
+- **H29.** Em δ = 10°, a NET-SMALL-REFMULTI-JIT4 não fica abaixo da NET-SMALL-RAW-JIT4 por mais de 0,01 de B.

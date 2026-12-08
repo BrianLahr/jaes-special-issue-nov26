@@ -68,16 +68,19 @@ class CausalBlock(nn.Module):
 def blocking_reference(x: torch.Tensor, hrir: torch.Tensor) -> torch.Tensor:
     """u = h_R0 * x_L - h_L0 * x_R (causal FIR, same length as x), computed in float32+.
 
-    x: (B, 2, N); hrir: (2, K) = (h_L0, h_R0). Output (B, 1, N); u[n] uses x[<= n] only.
+    x: (B, 2, N); hrir: (2, K) = (h_L0, h_R0), or (M, 2, K) for M look directions (one null
+    each). Output (B, M, N) with M = 1 for a single pair; u[n] uses x[<= n] only.
     """
     with torch.autocast(x.device.type, enabled=False):
         dtype = torch.promote_types(x.dtype, torch.float32)
         x, h = x.to(dtype), hrir.to(dtype)
-        k = h.shape[-1]
+        if h.ndim == 2:
+            h = h.unsqueeze(0)
+        m, k = h.shape[0], h.shape[-1]
         padded = nn.functional.pad(x, (k - 1, 0))
         kernel = h.flip(-1)                                   # convolution, not correlation
-        left = nn.functional.conv1d(padded[:, :1], kernel[1].view(1, 1, k))   # h_R0 * x_L
-        right = nn.functional.conv1d(padded[:, 1:], kernel[0].view(1, 1, k))  # h_L0 * x_R
+        left = nn.functional.conv1d(padded[:, :1], kernel[:, 1].reshape(m, 1, k))   # h_R * x_L
+        right = nn.functional.conv1d(padded[:, 1:], kernel[:, 0].reshape(m, 1, k))  # h_L * x_R
         return left - right
 
 
@@ -107,10 +110,12 @@ class MIMOTasNet(nn.Module):
         self.spatial = spatial
         self.use_reference = reference is not None
         if self.use_reference:
-            if reference.ndim != 2 or reference.shape[0] != 2:
-                raise ValueError("reference must be the (2, K) look-direction HRIR pair")
+            if not ((reference.ndim == 2 and reference.shape[0] == 2)
+                    or (reference.ndim == 3 and reference.shape[1] == 2)):
+                raise ValueError("reference must be a (2, K) HRIR pair or (M, 2, K) pairs")
             self.register_buffer("reference", reference.detach().clone().float())  # saved in state_dict
-            self.ref_encoder = nn.Conv1d(1, n_basis, WIN, stride=STRIDE, bias=False)
+            n_ref = 1 if reference.ndim == 2 else reference.shape[0]
+            self.ref_encoder = nn.Conv1d(n_ref, n_basis, WIN, stride=STRIDE, bias=False)
         self.encoders = nn.ModuleList(nn.Conv1d(1, n_basis, WIN, stride=STRIDE, bias=False) for _ in range(2))
         self.decoders = nn.ModuleList(nn.ConvTranspose1d(n_basis, 1, WIN, stride=STRIDE, bias=False)
                                       for _ in range(2))
@@ -179,7 +184,10 @@ VARIANTS = {
     "spatial": dict(size=FULL, spatial=True, reference=False),
     "small-raw": dict(size=SMALL, spatial=False, reference=False),
     "small-ref": dict(size=SMALL, spatial=False, reference=True),
+    # diagnostic-010 amendment 2: five nulls at -4, -2, 0, 2, 4 deg (robust to look-direction error)
+    "small-refmulti": dict(size=SMALL, spatial=False, reference=True),
 }
+MULTI_NULL_DEG = (-4.0, -2.0, 0.0, 2.0, 4.0)
 
 
 def build_model(variant: str, size_override: dict | None = None,
@@ -191,5 +199,5 @@ def build_model(variant: str, size_override: dict | None = None,
     return MIMOTasNet(spec["spatial"], **(size_override or spec["size"]), reference=reference)
 
 
-__all__ = ["MIMOTasNet", "build_model", "blocking_reference", "VARIANTS", "FULL", "SMALL", "snr_loss", "FS", "WIN", "STRIDE", "DELIVERY", "SPATIAL_WIN",
+__all__ = ["MIMOTasNet", "build_model", "blocking_reference", "VARIANTS", "MULTI_NULL_DEG", "FULL", "SMALL", "snr_loss", "FS", "WIN", "STRIDE", "DELIVERY", "SPATIAL_WIN",
            "count_parameters", "receptive_seconds", "math"]

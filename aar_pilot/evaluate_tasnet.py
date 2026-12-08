@@ -115,7 +115,9 @@ def load_model(checkpoint: Path, device):
     size = config.get("size") or (SMOKE if config["smoke"] else VARIANTS[variant]["size"])
     reference = None
     if VARIANTS[variant]["reference"]:  # placeholder of the right shape; the HRIRs come from the checkpoint
-        reference = torch.zeros(2, int(config["reference_taps"]))
+        dirs = config.get("reference_directions_deg") or [0.0]
+        shape = (2,) if variant != "small-refmulti" else (len(dirs), 2)
+        reference = torch.zeros(*shape, int(config["reference_taps"]))
     model = build_model(variant, size, reference)
     model.load_state_dict(package["model"])  # strict: includes the saved reference HRIRs
     return model.to(device).eval(), package

@@ -1,0 +1,21 @@
+[GpuQueue] job=111 start=2026-12-08T14:35:28+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\86c4006459a58a9f7d473d5cf36011b2aa76122c
+p005-p056_-020 valid; elapsed_s=21.192
+p005-p056_+020 valid; elapsed_s=21.075
+p005-p056_-060 valid; elapsed_s=21.118
+p005-p056_+060 valid; elapsed_s=21.075
+p005-p056_-120 valid; elapsed_s=21.065
+p005-p056_+120 valid; elapsed_s=20.985
+p033-p062_-020 valid; elapsed_s=23.127
+p033-p062_+020 valid; elapsed_s=23.073
+p033-p062_-060 valid; elapsed_s=22.993
+p033-p062_+060 valid; elapsed_s=23.089
+p033-p062_-120 valid; elapsed_s=23.052
+p033-p062_+120 valid; elapsed_s=23.042
+p040-p041_-020 valid; elapsed_s=21.191
+p040-p041_+020 valid; elapsed_s=21.245
+p040-p041_-060 valid; elapsed_s=21.272
+p040-p041_+060 valid; elapsed_s=21.249
+p040-p041_-120 valid; elapsed_s=21.229
+p040-p041_+120 valid; elapsed_s=21.204
+manifest_sha256=f54ebd9c37ecd17d197bd2b6146f83e207b4d423e051564e25bad98723ace379 elapsed_total_s=399.635
+[GpuQueue] end=2026-12-08T14:42:10+00:00 exit=0

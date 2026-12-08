@@ -1,0 +1,50 @@
+{
+  "kind": "oracle_tolerance_surface",
+  "created_utc": "2026-12-08T12:35:18.526108+00:00",
+  "run": "D:\\brian\\Python\\jaes\\brian-causal-aar-validation\\diagnostic-011\\b1-n64",
+  "run_manifest_sha256": "9f5ee6df473fd83f6a469e637d96fe79f37297e6b40729ac761a5b27f9470891",
+  "run_revision": "86c4006459a58a9f7d473d5cf36011b2aa76122c",
+  "parent_sha": "0cdbfaf305e0d9fc6721c77fc1a788580282ec35",
+  "code_revision": "86c4006459a58a9f7d473d5cf36011b2aa76122c",
+  "pyclarity_version": "0.9.0",
+  "mbstoi_sha256": "b78439d9604271813a9ae9ee7d55a5761ad8fd1d68be1d5cb902f45eacc1a9fe",
+  "grid": {
+    "delays": [
+      0,
+      32,
+      64,
+      96,
+      128,
+      192,
+      256,
+      384,
+      512,
+      768
+    ],
+    "gains_db": [
+      6.0,
+      8.0,
+      10.0,
+      12.5,
+      14.5,
+      17.5,
+      20.0
+    ],
+    "leaks_db": [
+      "inf"
+    ],
+    "only_gains_db": [
+      10.0,
+      14.5
+    ]
+  },
+  "gain_law": "parent gaussian_attention_gain(azimuth, yaw, sigma_deg, maximum_gain_db)",
+  "leakage": "s_hat_A = D(x_A + kappa x_B), s_hat_B = D(x_B + kappa x_A), kappa = 10^(-L/20)",
+  "n_items": 1620,
+  "limit": 0,
+  "workers": 12,
+  "probe_seconds": 3.5163161999953445,
+  "projected_seconds": 605.9080900492771,
+  "max_seconds": 3000,
+  "scope": "validation only; oracle only; no separator rerun; reference lag 0"
+}

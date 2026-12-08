@@ -1,0 +1,1275 @@
+{
+ "kind": "aar scene pool (diagnostic-011)",
+ "created_utc": "2026-12-08T12:00:37.175249+00:00",
+ "source_manifest_sha256": "973ba322d9b2888da127808e15c55077252d17449453d4670a5f3f73de6bb97d",
+ "seed": 20261208,
+ "seconds": 6.0,
+ "target_source_rms_after_resampling": 0.02,
+ "ears_root": "F:\\EARS",
+ "definition": "Scene pool for the statistical-robustness campaign (diagnostic-011).\n\nThe pilots used 3 disjoint validation dyads (18 scenes). This writes a frozen pool of\nfurther disjoint dyads, in batches of three, so ``run.py --scene-pool ... --batch K``\nbuilds 18-case runs that every downstream script reads unchanged:\n\n* batch 1: the remaining disjoint validation dyads of the v2 manifest (p096-p097,\n  p098-p099, p100-p101), copied verbatim from ``ears-scenes-v2``; never seen by any\n  separator run and held out from network training, so the networks can be scored there too;\n* batches 2..: new dyads of EARS *train-split* speakers p003-p089 (p001-p002 were the\n  exploratory pilot), split label ``extra``. MASK, AuxIVA and the oracles learn nothing,\n  so these speakers are exchangeable with the validation ones for them; the networks of\n  diagnostics 008/010 trained on these speakers and must never be scored on ``extra``.\n\nExcerpts follow the v2 protocol exactly: one eligible regular-read-speech file per speaker\n(seeded choice), the central 6 s at 48 kHz (start = (frames - 288000) // 2), resampled to\n44.1 kHz, scaled to RMS 0.02 (so A/B swap leaves the physical mixture unchanged).\nThe test split (p102-p107) is never opened.\n",
+ "unused_extra_dyads": [
+  "x-extra-p020-p054"
+ ],
+ "batches": [
+  {
+   "batch": 1,
+   "pool": "validation (held out from network training)",
+   "scenes": [
+    {
+     "id": "v2-validation-p096-p097",
+     "split": "validation",
+     "speaker_A": "p096",
+     "speaker_B": "p097",
+     "source_A": {
+      "relative_path": "p096/sentences_16_regular.wav",
+      "sha256": "0e2752fd35174f2035b782cb420c1ea84fa14c0c844fb187224c2a91bb464770",
+      "stem": "sentences_16_regular",
+      "start_frame_48k": 83022,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01179847300716368,
+      "peak_after_resampling": 0.21567841086091383
+     },
+     "source_B": {
+      "relative_path": "p097/sentences_02_regular.wav",
+      "sha256": "bf2c0118aa61e9d10dd17bd704cad4e1fd4e0f7a03bec75cb5724e70124046a2",
+      "stem": "sentences_02_regular",
+      "start_frame_48k": 284408,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010176790297192507,
+      "peak_after_resampling": 0.07191306848467707
+     },
+     "source_A_scale_linear": 1.695134615119821,
+     "source_B_scale_linear": 1.9652561776297428
+    },
+    {
+     "id": "v2-validation-p098-p099",
+     "split": "validation",
+     "speaker_A": "p098",
+     "speaker_B": "p099",
+     "source_A": {
+      "relative_path": "p098/sentences_22_regular.wav",
+      "sha256": "e12c37421315facacdbb9e221f98822dde4dd21af3a6a0dfb64d98a29e11d835",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 406141,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.03540469862906845,
+      "peak_after_resampling": 0.3114463923917296
+     },
+     "source_B": {
+      "relative_path": "p099/rainbow_01_regular.wav",
+      "sha256": "cc73a57bbdd200340e7af3faa27a509112cbd7283a28255e16104e43a5daa9b4",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 129448,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.021208254911511532,
+      "peak_after_resampling": 0.2448648542953501
+     },
+     "source_A_scale_linear": 0.5648967728701221,
+     "source_B_scale_linear": 0.9430290273031513
+    },
+    {
+     "id": "v2-validation-p100-p101",
+     "split": "validation",
+     "speaker_A": "p100",
+     "speaker_B": "p101",
+     "source_A": {
+      "relative_path": "p100/rainbow_06_regular.wav",
+      "sha256": "179eb368032e46131ea0d06399c17a7d9f3dd67df0170647658dddc4b0cd2478",
+      "stem": "rainbow_06_regular",
+      "start_frame_48k": 158320,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01942520502257852,
+      "peak_after_resampling": 0.2169232579933421
+     },
+     "source_B": {
+      "relative_path": "p101/sentences_20_regular.wav",
+      "sha256": "d4a837744dee89d04b4f185a82f46f03012e88c55d055c08adde660cc0855bef",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 134604,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.024850534646165757,
+      "peak_after_resampling": 0.30363540361354047
+     },
+     "source_A_scale_linear": 1.0295901627166035,
+     "source_B_scale_linear": 0.804811658371537
+    }
+   ]
+  },
+  {
+   "batch": 2,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p013-p043",
+     "split": "extra",
+     "speaker_A": "p013",
+     "speaker_B": "p043",
+     "source_A": {
+      "relative_path": "p013/sentences_19_regular.wav",
+      "sha256": "700438d63299125b5ed09d889640e0c459bf1d4145a09c3165a451a61c65a21f",
+      "stem": "sentences_19_regular",
+      "start_frame_48k": 209361,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008796682905550883,
+      "peak_after_resampling": 0.051171622882147744
+     },
+     "source_B": {
+      "relative_path": "p043/sentences_20_regular.wav",
+      "sha256": "fb2acb0592ace5dedbff5ce0cb48c5475cb3e0c19f68f49dc49427bc6cbe9176",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 305665,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.021902344004514615,
+      "peak_after_resampling": 0.2803091319449153
+     },
+     "source_A_scale_linear": 2.273584283387048,
+     "source_B_scale_linear": 0.9131442733196733
+    },
+    {
+     "id": "x-extra-p007-p083",
+     "split": "extra",
+     "speaker_A": "p007",
+     "speaker_B": "p083",
+     "source_A": {
+      "relative_path": "p007/sentences_20_regular.wav",
+      "sha256": "caeadb7ee5990ece3feeaed195949490ad98c854baed56c8c5de0a69714c2f2f",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 196747,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008467822355028543,
+      "peak_after_resampling": 0.09206221098577298
+     },
+     "source_B": {
+      "relative_path": "p083/rainbow_01_regular.wav",
+      "sha256": "e0f512905795b08ca45bea22f017b923a25e9da911d328b6e6aef5d8fc2517fd",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 206105,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.006866781676055519,
+      "peak_after_resampling": 0.06863306353431804
+     },
+     "source_A_scale_linear": 2.3618823307179055,
+     "source_B_scale_linear": 2.9125725767196067
+    },
+    {
+     "id": "x-extra-p042-p071",
+     "split": "extra",
+     "speaker_A": "p042",
+     "speaker_B": "p071",
+     "source_A": {
+      "relative_path": "p042/rainbow_04_regular.wav",
+      "sha256": "5be7e2bfac8a1c7ffa3451c09a494759a1d47f1de44f620cd0839d9f4f5d2a50",
+      "stem": "rainbow_04_regular",
+      "start_frame_48k": 221896,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012463966061033588,
+      "peak_after_resampling": 0.09416454279558438
+     },
+     "source_B": {
+      "relative_path": "p071/rainbow_07_regular.wav",
+      "sha256": "a76727d86c204ef3a898efefbd91250ce48ba6ae3beaf915724b95f92b0adaf2",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 256699,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.009546809590551503,
+      "peak_after_resampling": 0.047372246688347594
+     },
+     "source_A_scale_linear": 1.6046256787016218,
+     "source_B_scale_linear": 2.0949407035198484
+    }
+   ]
+  },
+  {
+   "batch": 3,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p004-p051",
+     "split": "extra",
+     "speaker_A": "p004",
+     "speaker_B": "p051",
+     "source_A": {
+      "relative_path": "p004/sentences_01_regular.wav",
+      "sha256": "98579d76beb810745953493a94dcbad8cf91b455c830c0f442b1813f85955bbb",
+      "stem": "sentences_01_regular",
+      "start_frame_48k": 188933,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01490389411954402,
+      "peak_after_resampling": 0.11490601905471037
+     },
+     "source_B": {
+      "relative_path": "p051/rainbow_07_regular.wav",
+      "sha256": "c4c336d5965908890bcc80b1e98b25a02e162013cb477055df6decbe008ddbc6",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 364691,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011491097489830567,
+      "peak_after_resampling": 0.15913279709953124
+     },
+     "source_A_scale_linear": 1.3419311650753927,
+     "source_B_scale_linear": 1.7404777931524533
+    },
+    {
+     "id": "x-extra-p060-p084",
+     "split": "extra",
+     "speaker_A": "p060",
+     "speaker_B": "p084",
+     "source_A": {
+      "relative_path": "p060/rainbow_08_regular.wav",
+      "sha256": "271c31c1129c6524cd6d43054d3533b97c1ec06eba32d0a0e94708919416418d",
+      "stem": "rainbow_08_regular",
+      "start_frame_48k": 388829,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.014356477402335536,
+      "peak_after_resampling": 0.13451284263570898
+     },
+     "source_B": {
+      "relative_path": "p084/rainbow_07_regular.wav",
+      "sha256": "d283923c5fb6c44bf6acebb7b182131d4ddbca5f7f6d7caadcfdd206a898a3d5",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 237691,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012440938958905783,
+      "peak_after_resampling": 0.14021182759445427
+     },
+     "source_A_scale_linear": 1.393099396147579,
+     "source_B_scale_linear": 1.6075957020658076
+    },
+    {
+     "id": "x-extra-p048-p080",
+     "split": "extra",
+     "speaker_A": "p048",
+     "speaker_B": "p080",
+     "source_A": {
+      "relative_path": "p048/sentences_17_regular.wav",
+      "sha256": "5aca434b0e51ed5fc868c0dc26caa0bc861c31e1602fbf038b4dbd2fbc284174",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 224312,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012499118539732339,
+      "peak_after_resampling": 0.08907233152597518
+     },
+     "source_B": {
+      "relative_path": "p080/sentences_22_regular.wav",
+      "sha256": "a14991873fb4e2db3db9512643a4938b85c01c09cbfd4bfd2bebd3bfc324ddce",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 254969,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.021989542595631933,
+      "peak_after_resampling": 0.14236973365618655
+     },
+     "source_A_scale_linear": 1.6001128348710172,
+     "source_B_scale_linear": 0.9095232387404392
+    }
+   ]
+  },
+  {
+   "batch": 4,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p005-p056",
+     "split": "extra",
+     "speaker_A": "p005",
+     "speaker_B": "p056",
+     "source_A": {
+      "relative_path": "p005/sentences_02_regular.wav",
+      "sha256": "66e8146dc37abdfb43f2835904982752e4a34b001a40f5286d205fdc58ccec02",
+      "stem": "sentences_02_regular",
+      "start_frame_48k": 278643,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008226857678585902,
+      "peak_after_resampling": 0.11780636004653333
+     },
+     "source_B": {
+      "relative_path": "p056/sentences_02_regular.wav",
+      "sha256": "94036d12542e20245fc0128ebebf865d7ec167c2cd8b7e09bb55f4545fc7e8cf",
+      "stem": "sentences_02_regular",
+      "start_frame_48k": 395262,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012527132573855921,
+      "peak_after_resampling": 0.08330563400283379
+     },
+     "source_A_scale_linear": 2.431061868501627,
+     "source_B_scale_linear": 1.5965345526668988
+    },
+    {
+     "id": "x-extra-p033-p062",
+     "split": "extra",
+     "speaker_A": "p033",
+     "speaker_B": "p062",
+     "source_A": {
+      "relative_path": "p033/sentences_17_regular.wav",
+      "sha256": "5c7d1087fe9ccf159d7dd83a60312eb8e70daa6374d2d0cb5b2dcde69ce45fc1",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 295529,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008594668747092431,
+      "peak_after_resampling": 0.07088527905470116
+     },
+     "source_B": {
+      "relative_path": "p062/sentences_22_regular.wav",
+      "sha256": "78763ede0a7f54c2425e8087eb482426745ef171282c4484bb57047a1e19db32",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 144874,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01932239622661307,
+      "peak_after_resampling": 0.19471424185907588
+     },
+     "source_A_scale_linear": 2.3270239480452326,
+     "source_B_scale_linear": 1.0350683096154325
+    },
+    {
+     "id": "x-extra-p040-p041",
+     "split": "extra",
+     "speaker_A": "p040",
+     "speaker_B": "p041",
+     "source_A": {
+      "relative_path": "p040/sentences_22_regular.wav",
+      "sha256": "c38785f391a4cbfe764622e9b5a9efb0b0080bff37d11e506a0851a96cdfc237",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 262977,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010448834301051922,
+      "peak_after_resampling": 0.07802456264869505
+     },
+     "source_B": {
+      "relative_path": "p041/rainbow_04_regular.wav",
+      "sha256": "9502a314449ecc9e6b93aa9c6dd8a2691d9fb5cd65c676ddb7e22b0fb6d597d5",
+      "stem": "rainbow_04_regular",
+      "start_frame_48k": 212198,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.023597853327741152,
+      "peak_after_resampling": 0.2243629380704611
+     },
+     "source_A_scale_linear": 1.914089114992141,
+     "source_B_scale_linear": 0.8475347194606219
+    }
+   ]
+  },
+  {
+   "batch": 5,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p006-p064",
+     "split": "extra",
+     "speaker_A": "p006",
+     "speaker_B": "p064",
+     "source_A": {
+      "relative_path": "p006/rainbow_06_regular.wav",
+      "sha256": "54c037357ca458520614165da17b6f3620de20e38320f8fcfb812ffa20624fa5",
+      "stem": "rainbow_06_regular",
+      "start_frame_48k": 218070,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.018658625843003658,
+      "peak_after_resampling": 0.18743942124012786
+     },
+     "source_B": {
+      "relative_path": "p064/rainbow_08_regular.wav",
+      "sha256": "ebb8181ea8db9e85df4a701e3b8d1e00f3fef580306ba76bd228f1b72216cea7",
+      "stem": "rainbow_08_regular",
+      "start_frame_48k": 343243,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.015379695116452593,
+      "peak_after_resampling": 0.1559795193124005
+     },
+     "source_A_scale_linear": 1.0718902971892388,
+     "source_B_scale_linear": 1.3004158956704406
+    },
+    {
+     "id": "x-extra-p024-p049",
+     "split": "extra",
+     "speaker_A": "p024",
+     "speaker_B": "p049",
+     "source_A": {
+      "relative_path": "p024/sentences_23_regular.wav",
+      "sha256": "5d16339c98e72df9a83051e95af7dd44dc5e0215a288ed9703dfb1639ba5e987",
+      "stem": "sentences_23_regular",
+      "start_frame_48k": 229248,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01568720912603285,
+      "peak_after_resampling": 0.13942475432139959
+     },
+     "source_B": {
+      "relative_path": "p049/sentences_17_regular.wav",
+      "sha256": "81110e95feca24666eddd2c286cc146d78ff91e6172a38dd07e97d3e05df513e",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 216667,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.009253650664649898,
+      "peak_after_resampling": 0.07697892571399619
+     },
+     "source_A_scale_linear": 1.2749240377506088,
+     "source_B_scale_linear": 2.161309165949229
+    },
+    {
+     "id": "x-extra-p008-p023",
+     "split": "extra",
+     "speaker_A": "p008",
+     "speaker_B": "p023",
+     "source_A": {
+      "relative_path": "p008/rainbow_06_regular.wav",
+      "sha256": "d6adec76582106ce2550c6add0a9ec5f8e7354e7eebae9ea86291ab684a70409",
+      "stem": "rainbow_06_regular",
+      "start_frame_48k": 234868,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.02480051820502254,
+      "peak_after_resampling": 0.20504649444178466
+     },
+     "source_B": {
+      "relative_path": "p023/rainbow_07_regular.wav",
+      "sha256": "b6460f3ceaa7ffe738d82619b4cb2a6d4bb09517e34ba3503d4929f27a8591a3",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 271442,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.025466092239200377,
+      "peak_after_resampling": 0.35535265122080734
+     },
+     "source_A_scale_linear": 0.8064347621554798,
+     "source_B_scale_linear": 0.7853580287129279
+    }
+   ]
+  },
+  {
+   "batch": 6,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p067-p079",
+     "split": "extra",
+     "speaker_A": "p067",
+     "speaker_B": "p079",
+     "source_A": {
+      "relative_path": "p067/rainbow_02_regular.wav",
+      "sha256": "773ce9a96d4d00b249f370d393500a3f03e278711987b4cf0ea4b2bb8fa4356b",
+      "stem": "rainbow_02_regular",
+      "start_frame_48k": 185943,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.006083043542515081,
+      "peak_after_resampling": 0.038720895017495933
+     },
+     "source_B": {
+      "relative_path": "p079/rainbow_01_regular.wav",
+      "sha256": "5e6b748fd2b1b9d36826679772871dace0a207c668c76ed3ed2206ce04d72a44",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 95081,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010364108172845938,
+      "peak_after_resampling": 0.0717855265931823
+     },
+     "source_A_scale_linear": 3.287827854628646,
+     "source_B_scale_linear": 1.9297367092713478
+    },
+    {
+     "id": "x-extra-p009-p045",
+     "split": "extra",
+     "speaker_A": "p009",
+     "speaker_B": "p045",
+     "source_A": {
+      "relative_path": "p009/rainbow_08_regular.wav",
+      "sha256": "035b6cc1b64f813352583b9fc5fc1577a7a5914fea72cdad3e681394d769ca75",
+      "stem": "rainbow_08_regular",
+      "start_frame_48k": 291955,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012175821454793696,
+      "peak_after_resampling": 0.09913064388422158
+     },
+     "source_B": {
+      "relative_path": "p045/sentences_19_regular.wav",
+      "sha256": "e149f5c1642d8839d1867c90035d870f82c8bf5c4081da1cd35e8380e14ea03d",
+      "stem": "sentences_19_regular",
+      "start_frame_48k": 204440,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.02233666554866113,
+      "peak_after_resampling": 0.18602595501676095
+     },
+     "source_A_scale_linear": 1.6425996450634448,
+     "source_B_scale_linear": 0.8953887927644961
+    },
+    {
+     "id": "x-extra-p066-p070",
+     "split": "extra",
+     "speaker_A": "p066",
+     "speaker_B": "p070",
+     "source_A": {
+      "relative_path": "p066/sentences_15_regular.wav",
+      "sha256": "327ad023bede4c927dc7e9b1e4d045093dd0ba6eaa0b8b43168df0a26bdb4860",
+      "stem": "sentences_15_regular",
+      "start_frame_48k": 161945,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013226933035213754,
+      "peak_after_resampling": 0.18989181225112775
+     },
+     "source_B": {
+      "relative_path": "p070/sentences_21_regular.wav",
+      "sha256": "7b3d47db4a3ec1db4de196dc7aa237e90fdf1ac7c3e51462c8ce6154650aa6fb",
+      "stem": "sentences_21_regular",
+      "start_frame_48k": 285272,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.02305862185615394,
+      "peak_after_resampling": 0.2237712627210474
+     },
+     "source_A_scale_linear": 1.5120663230663125,
+     "source_B_scale_linear": 0.867354524687795
+    }
+   ]
+  },
+  {
+   "batch": 7,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p030-p065",
+     "split": "extra",
+     "speaker_A": "p030",
+     "speaker_B": "p065",
+     "source_A": {
+      "relative_path": "p030/sentences_22_regular.wav",
+      "sha256": "3e6bb45bbde566ccc987872e2ccdbd160ebbd6df0061c11f1836b49f1cb03cf8",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 223288,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011348874303776612,
+      "peak_after_resampling": 0.09618240135226315
+     },
+     "source_B": {
+      "relative_path": "p065/rainbow_04_regular.wav",
+      "sha256": "cc77d3ca24706928673316943bd2ca7f2991496e2216bfb1b55145e7b8cab49a",
+      "stem": "rainbow_04_regular",
+      "start_frame_48k": 301078,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01981598322302384,
+      "peak_after_resampling": 0.11995541227353873
+     },
+     "source_A_scale_linear": 1.7622893218003586,
+     "source_B_scale_linear": 1.0092862804184428
+    },
+    {
+     "id": "x-extra-p003-p039",
+     "split": "extra",
+     "speaker_A": "p003",
+     "speaker_B": "p039",
+     "source_A": {
+      "relative_path": "p003/sentences_24_regular.wav",
+      "sha256": "9947c0cade65a504669cab5c736a0cc531dc28851034655b9a494e7a741c9ccd",
+      "stem": "sentences_24_regular",
+      "start_frame_48k": 91555,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010737977253774818,
+      "peak_after_resampling": 0.07728695357519053
+     },
+     "source_B": {
+      "relative_path": "p039/rainbow_05_regular.wav",
+      "sha256": "01f6b09643227bfb4ddee8c33edfa7efe43e0b38f7c115b71a9f24720e04dc41",
+      "stem": "rainbow_05_regular",
+      "start_frame_48k": 291536,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008661134396295731,
+      "peak_after_resampling": 0.07424655394882615
+     },
+     "source_A_scale_linear": 1.8625481808474886,
+     "source_B_scale_linear": 2.309166338367151
+    },
+    {
+     "id": "x-extra-p044-p068",
+     "split": "extra",
+     "speaker_A": "p044",
+     "speaker_B": "p068",
+     "source_A": {
+      "relative_path": "p044/sentences_15_regular.wav",
+      "sha256": "35b7ecf959b06ae7790be816355fb474558fc5fc12a95bab64014c83a6933ba4",
+      "stem": "sentences_15_regular",
+      "start_frame_48k": 161288,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013807931701828017,
+      "peak_after_resampling": 0.1578213070594242
+     },
+     "source_B": {
+      "relative_path": "p068/rainbow_03_regular.wav",
+      "sha256": "e09ec1dbb88eebd943ea29c99ca5289085ec68de848748475992a76f40cf9e5e",
+      "stem": "rainbow_03_regular",
+      "start_frame_48k": 190073,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.00754404736828324,
+      "peak_after_resampling": 0.05960341235022304
+     },
+     "source_A_scale_linear": 1.4484428538527767,
+     "source_B_scale_linear": 2.651096821592638
+    }
+   ]
+  },
+  {
+   "batch": 8,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p022-p052",
+     "split": "extra",
+     "speaker_A": "p022",
+     "speaker_B": "p052",
+     "source_A": {
+      "relative_path": "p022/sentences_19_regular.wav",
+      "sha256": "63b327164e7b419715c234acd805ba481e39ece76c203b9561dab8aa78f0bfe0",
+      "stem": "sentences_19_regular",
+      "start_frame_48k": 148028,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.024456902810688515,
+      "peak_after_resampling": 0.2595843358068946
+     },
+     "source_B": {
+      "relative_path": "p052/rainbow_04_regular.wav",
+      "sha256": "34469cb1fac303c630c8446aa9afd530bc1c92da2e237de37c2df2892bdf99b7",
+      "stem": "rainbow_04_regular",
+      "start_frame_48k": 256208,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.006308658818874875,
+      "peak_after_resampling": 0.03633056702543934
+     },
+     "source_A_scale_linear": 0.8177650356961514,
+     "source_B_scale_linear": 3.170245938829661
+    },
+    {
+     "id": "x-extra-p025-p035",
+     "split": "extra",
+     "speaker_A": "p025",
+     "speaker_B": "p035",
+     "source_A": {
+      "relative_path": "p025/sentences_16_regular.wav",
+      "sha256": "15a2caffe60d0f7da705fd924d7d48a49c57d7132a3bf5df98cb4db282f4e6de",
+      "stem": "sentences_16_regular",
+      "start_frame_48k": 164865,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.015500169744226657,
+      "peak_after_resampling": 0.10089586580728206
+     },
+     "source_B": {
+      "relative_path": "p035/rainbow_07_regular.wav",
+      "sha256": "97b871f139ad1fb21becd62fd53355b93a1c83bd1d0e224269c67d8d8b8bb07b",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 266963,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.015295258017261379,
+      "peak_after_resampling": 0.1974532238893024
+     },
+     "source_A_scale_linear": 1.2903084501670954,
+     "source_B_scale_linear": 1.3075948099358057
+    },
+    {
+     "id": "x-extra-p053-p088",
+     "split": "extra",
+     "speaker_A": "p053",
+     "speaker_B": "p088",
+     "source_A": {
+      "relative_path": "p053/sentences_17_regular.wav",
+      "sha256": "5cdf93859de91231cac44c00b01e8cfdbf04bae0b90d49c1f7c17376bc1785a6",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 253146,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.0068363598945614225,
+      "peak_after_resampling": 0.06313692539164303
+     },
+     "source_B": {
+      "relative_path": "p088/sentences_15_regular.wav",
+      "sha256": "d2d985d95c6a496124dfe1c3eb438e302c796c6e093881f9e3e3beda186c7d63",
+      "stem": "sentences_15_regular",
+      "start_frame_48k": 118732,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01044458931209948,
+      "peak_after_resampling": 0.09104855389273377
+     },
+     "source_A_scale_linear": 2.9255335161495433,
+     "source_B_scale_linear": 1.9148670572265685
+    }
+   ]
+  },
+  {
+   "batch": 9,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p057-p074",
+     "split": "extra",
+     "speaker_A": "p057",
+     "speaker_B": "p074",
+     "source_A": {
+      "relative_path": "p057/sentences_15_regular.wav",
+      "sha256": "e46738289a760ffe92e5a670d551f466e9b247e6f71e0d325dc449f6c4f6dae1",
+      "stem": "sentences_15_regular",
+      "start_frame_48k": 96502,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.020579473452116193,
+      "peak_after_resampling": 0.15835914989355515
+     },
+     "source_B": {
+      "relative_path": "p074/sentences_22_regular.wav",
+      "sha256": "0fcfdf89cad54b55ece838adb0628b2932a795e0b92f2fce13f0acd36f8dd7c1",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 219652,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011712281736532597,
+      "peak_after_resampling": 0.10483861574204803
+     },
+     "source_A_scale_linear": 0.9718421633350097,
+     "source_B_scale_linear": 1.7076091960473083
+    },
+    {
+     "id": "x-extra-p076-p089",
+     "split": "extra",
+     "speaker_A": "p076",
+     "speaker_B": "p089",
+     "source_A": {
+      "relative_path": "p076/rainbow_03_regular.wav",
+      "sha256": "7a1d61ef90c17ed4a834466a0eaddbf1c602e0b8a442d82f8c070aa27f48dca1",
+      "stem": "rainbow_03_regular",
+      "start_frame_48k": 176723,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01336356010837899,
+      "peak_after_resampling": 0.09269212443529688
+     },
+     "source_B": {
+      "relative_path": "p089/sentences_20_regular.wav",
+      "sha256": "d30309b9251638a7ad8d18efe60e8954b3af940c5f6df13cbedd44647c578914",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 242888,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.02517766454865326,
+      "peak_after_resampling": 0.27749860651736996
+     },
+     "source_A_scale_linear": 1.4966071793593343,
+     "source_B_scale_linear": 0.7943548521488976
+    },
+    {
+     "id": "x-extra-p029-p075",
+     "split": "extra",
+     "speaker_A": "p029",
+     "speaker_B": "p075",
+     "source_A": {
+      "relative_path": "p029/rainbow_05_regular.wav",
+      "sha256": "cd6ccdc851eedac2591e396d33b3f92e0c551f14a96b8c70bd375055e76d0d85",
+      "stem": "rainbow_05_regular",
+      "start_frame_48k": 304340,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01733839978563937,
+      "peak_after_resampling": 0.21627921719860857
+     },
+     "source_B": {
+      "relative_path": "p075/rainbow_07_regular.wav",
+      "sha256": "7c13d27bf61c98df232c03855564960ce0cdd8832fdb1e1e8738c97a582ef1c5",
+      "stem": "rainbow_07_regular",
+      "start_frame_48k": 382409,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.029639658648417198,
+      "peak_after_resampling": 0.390756809687656
+     },
+     "source_A_scale_linear": 1.1535089885610503,
+     "source_B_scale_linear": 0.6747716037231768
+    }
+   ]
+  },
+  {
+   "batch": 10,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p014-p058",
+     "split": "extra",
+     "speaker_A": "p014",
+     "speaker_B": "p058",
+     "source_A": {
+      "relative_path": "p014/sentences_23_regular.wav",
+      "sha256": "ec917e340cb7e2bd51d5a947e809df920fce680017a5a902bf62a763659416a8",
+      "stem": "sentences_23_regular",
+      "start_frame_48k": 235528,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010788249362803108,
+      "peak_after_resampling": 0.09567274413807186
+     },
+     "source_B": {
+      "relative_path": "p058/rainbow_02_regular.wav",
+      "sha256": "82fbe57acbb203189efd4aa16a1e57689f03c8b601169aff1b5bd2bc339ec08c",
+      "stem": "rainbow_02_regular",
+      "start_frame_48k": 230351,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.006760338701474741,
+      "peak_after_resampling": 0.04923866686520056
+     },
+     "source_A_scale_linear": 1.8538689019330756,
+     "source_B_scale_linear": 2.958431653082275
+    },
+    {
+     "id": "x-extra-p038-p087",
+     "split": "extra",
+     "speaker_A": "p038",
+     "speaker_B": "p087",
+     "source_A": {
+      "relative_path": "p038/sentences_18_regular.wav",
+      "sha256": "e8caf4eb57e8a5f55cd9f6a24ceab8c04a692f263523375f7366b3d15d95296b",
+      "stem": "sentences_18_regular",
+      "start_frame_48k": 140577,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.018425413511862995,
+      "peak_after_resampling": 0.16461559537656073
+     },
+     "source_B": {
+      "relative_path": "p087/sentences_15_regular.wav",
+      "sha256": "f95085a8cbe29e358cb7ec1a70f175fd9124f62c86dc89717a20e0d243026822",
+      "stem": "sentences_15_regular",
+      "start_frame_48k": 231994,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.03307145862747356,
+      "peak_after_resampling": 0.40101534437281594
+     },
+     "source_A_scale_linear": 1.0854573216022114,
+     "source_B_scale_linear": 0.604751070259276
+    },
+    {
+     "id": "x-extra-p028-p078",
+     "split": "extra",
+     "speaker_A": "p028",
+     "speaker_B": "p078",
+     "source_A": {
+      "relative_path": "p028/sentences_02_regular.wav",
+      "sha256": "503398ac4192b3f8dcdc21ea2e845aa579ecd365d172fb337ac6d7c1dc3f0a04",
+      "stem": "sentences_02_regular",
+      "start_frame_48k": 298251,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012056107106976846,
+      "peak_after_resampling": 0.09202138654807834
+     },
+     "source_B": {
+      "relative_path": "p078/sentences_21_regular.wav",
+      "sha256": "d19d03040a57ba24c61a34d6f075d18ad96aca196308278123ac05022b8ea728",
+      "stem": "sentences_21_regular",
+      "start_frame_48k": 134828,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.009299350714447483,
+      "peak_after_resampling": 0.0562922820342162
+     },
+     "source_A_scale_linear": 1.6589102786276708,
+     "source_B_scale_linear": 2.1506877860760722
+    }
+   ]
+  },
+  {
+   "batch": 11,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p017-p034",
+     "split": "extra",
+     "speaker_A": "p017",
+     "speaker_B": "p034",
+     "source_A": {
+      "relative_path": "p017/sentences_24_regular.wav",
+      "sha256": "4ac99008f178afa92af2b1068cb332cb211fdf3397580adaab3fecc533dbb530",
+      "stem": "sentences_24_regular",
+      "start_frame_48k": 203281,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.012814105907444693,
+      "peak_after_resampling": 0.10100443454668853
+     },
+     "source_B": {
+      "relative_path": "p034/rainbow_02_regular.wav",
+      "sha256": "f31eb816640cbc34dd5466f89f94a4c196dd71e6212889ab8c856fd939e48ef6",
+      "stem": "rainbow_02_regular",
+      "start_frame_48k": 252947,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.00839436250881915,
+      "peak_after_resampling": 0.08626481005623395
+     },
+     "source_A_scale_linear": 1.5607799829702103,
+     "source_B_scale_linear": 2.3825513824293294
+    },
+    {
+     "id": "x-extra-p036-p073",
+     "split": "extra",
+     "speaker_A": "p036",
+     "speaker_B": "p073",
+     "source_A": {
+      "relative_path": "p036/rainbow_02_regular.wav",
+      "sha256": "8584334f8672d68caac41d546aea9ecc83168fd2cbc6df9b9dbfc972da8f0e8e",
+      "stem": "rainbow_02_regular",
+      "start_frame_48k": 199025,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011562882027772727,
+      "peak_after_resampling": 0.08462624294256182
+     },
+     "source_B": {
+      "relative_path": "p073/rainbow_01_regular.wav",
+      "sha256": "8b0c47be623e2d78d5d7ed6c2a64c9d92b4a50633ea0eea2377c732c788c11e9",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 119409,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01425090009761136,
+      "peak_after_resampling": 0.1530223788806513
+     },
+     "source_A_scale_linear": 1.7296725809328743,
+     "source_B_scale_linear": 1.4034201252559666
+    },
+    {
+     "id": "x-extra-p010-p085",
+     "split": "extra",
+     "speaker_A": "p010",
+     "speaker_B": "p085",
+     "source_A": {
+      "relative_path": "p010/rainbow_08_regular.wav",
+      "sha256": "0488b554e1f0c9b0c2af4f273c7ef9db3595ca68a64466f6456a830b54e8002d",
+      "stem": "rainbow_08_regular",
+      "start_frame_48k": 347789,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01028227483240815,
+      "peak_after_resampling": 0.07318375130778954
+     },
+     "source_B": {
+      "relative_path": "p085/sentences_18_regular.wav",
+      "sha256": "24362361f10bc63212d8d17353a4636548e7117b90868048f646021aa365745e",
+      "stem": "sentences_18_regular",
+      "start_frame_48k": 191750,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008201047750813312,
+      "peak_after_resampling": 0.07635386287920448
+     },
+     "source_A_scale_linear": 1.9450948672333745,
+     "source_B_scale_linear": 2.4387127849629415
+    }
+   ]
+  },
+  {
+   "batch": 12,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p032-p046",
+     "split": "extra",
+     "speaker_A": "p032",
+     "speaker_B": "p046",
+     "source_A": {
+      "relative_path": "p032/rainbow_03_regular.wav",
+      "sha256": "694858eb29d745c31a8233dfa43cffaf29b5b9f04886c4a528904cbc3345ba53",
+      "stem": "rainbow_03_regular",
+      "start_frame_48k": 193354,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.017703797131042746,
+      "peak_after_resampling": 0.19607047979214895
+     },
+     "source_B": {
+      "relative_path": "p046/sentences_22_regular.wav",
+      "sha256": "f71b3591e6ffac34ebb483e3b187cb5f1e2060eddb3b11c4360f34e277550962",
+      "stem": "sentences_22_regular",
+      "start_frame_48k": 367853,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013351404778719884,
+      "peak_after_resampling": 0.23581213996883282
+     },
+     "source_A_scale_linear": 1.1297011512254043,
+     "source_B_scale_linear": 1.49796971415899
+    },
+    {
+     "id": "x-extra-p050-p063",
+     "split": "extra",
+     "speaker_A": "p050",
+     "speaker_B": "p063",
+     "source_A": {
+      "relative_path": "p050/rainbow_03_regular.wav",
+      "sha256": "5f0591fa654bbe802851e28ad8de2b5be11fe88541fa125b788436cfd0b9635c",
+      "stem": "rainbow_03_regular",
+      "start_frame_48k": 232770,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013506825542080516,
+      "peak_after_resampling": 0.0993833063892596
+     },
+     "source_B": {
+      "relative_path": "p063/rainbow_05_regular.wav",
+      "sha256": "16b873c8562b424b9943d68cec0278a14999d2cb64ffba6cba382e940c95e3e1",
+      "stem": "rainbow_05_regular",
+      "start_frame_48k": 280970,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013319203546080481,
+      "peak_after_resampling": 0.15363976509305569
+     },
+     "source_A_scale_linear": 1.480732829315815,
+     "source_B_scale_linear": 1.5015912874073853
+    },
+    {
+     "id": "x-extra-p018-p059",
+     "split": "extra",
+     "speaker_A": "p018",
+     "speaker_B": "p059",
+     "source_A": {
+      "relative_path": "p018/sentences_17_regular.wav",
+      "sha256": "24dad2ede0a86cd811611bbd5e028170b5f660fc7aacd42a5441d291b0d3bc3d",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 272329,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.019114548053122463,
+      "peak_after_resampling": 0.4007797042429758
+     },
+     "source_B": {
+      "relative_path": "p059/sentences_23_regular.wav",
+      "sha256": "027ad6be1579f74d02b449ce6bfdbffec1a105ab0151d23baa1ede92e92c2dee",
+      "stem": "sentences_23_regular",
+      "start_frame_48k": 264778,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.013460308240876552,
+      "peak_after_resampling": 0.1396276573421171
+     },
+     "source_A_scale_linear": 1.0463234571079956,
+     "source_B_scale_linear": 1.4858500743143142
+    }
+   ]
+  },
+  {
+   "batch": 13,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p016-p027",
+     "split": "extra",
+     "speaker_A": "p016",
+     "speaker_B": "p027",
+     "source_A": {
+      "relative_path": "p016/rainbow_06_regular.wav",
+      "sha256": "633becf67bab35fbcec034213dc687c73a3fa7e982bf1ad96975e67db551cfc9",
+      "stem": "rainbow_06_regular",
+      "start_frame_48k": 96029,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011818554631218553,
+      "peak_after_resampling": 0.09955366709307152
+     },
+     "source_B": {
+      "relative_path": "p027/rainbow_01_regular.wav",
+      "sha256": "c4292d466bb9c7ddfcf01ed3484a0c64ddca6533de93e8f3c9e8387ece54f405",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 88476,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.007286369088158728,
+      "peak_after_resampling": 0.04376184939273059
+     },
+     "source_A_scale_linear": 1.6922543089296442,
+     "source_B_scale_linear": 2.744851346125539
+    },
+    {
+     "id": "x-extra-p026-p055",
+     "split": "extra",
+     "speaker_A": "p026",
+     "speaker_B": "p055",
+     "source_A": {
+      "relative_path": "p026/sentences_23_regular.wav",
+      "sha256": "5338661f3e18661c437b749bb34fd5375a2931a627e296d68a28c14713a2c335",
+      "stem": "sentences_23_regular",
+      "start_frame_48k": 200393,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.017505354991772623,
+      "peak_after_resampling": 0.17972220015270984
+     },
+     "source_B": {
+      "relative_path": "p055/rainbow_01_regular.wav",
+      "sha256": "1a9b2a452d772ba604536f8065ea12a025e35f0dbb114dd0a2a45f4cfd5e0052",
+      "stem": "rainbow_01_regular",
+      "start_frame_48k": 71145,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.007179990956075879,
+      "peak_after_resampling": 0.03525166752503497
+     },
+     "source_A_scale_linear": 1.1425075360882335,
+     "source_B_scale_linear": 2.785518828972274
+    },
+    {
+     "id": "x-extra-p082-p086",
+     "split": "extra",
+     "speaker_A": "p082",
+     "speaker_B": "p086",
+     "source_A": {
+      "relative_path": "p082/sentences_17_regular.wav",
+      "sha256": "c65739ba2d3e6776dc975da627884986cbdd8364be23092c284cd76e7f806180",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 189579,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.004985097992882345,
+      "peak_after_resampling": 0.049201067110580754
+     },
+     "source_B": {
+      "relative_path": "p086/sentences_21_regular.wav",
+      "sha256": "29a67cbcdf7fcf52943a21f77030cbf7e3beca9540e18476d1dc611ea077e83a",
+      "stem": "sentences_21_regular",
+      "start_frame_48k": 281097,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.015356821350405489,
+      "peak_after_resampling": 0.1780052988966272
+     },
+     "source_A_scale_linear": 4.011957243078417,
+     "source_B_scale_linear": 1.3023528465721137
+    }
+   ]
+  },
+  {
+   "batch": 14,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p015-p072",
+     "split": "extra",
+     "speaker_A": "p015",
+     "speaker_B": "p072",
+     "source_A": {
+      "relative_path": "p015/rainbow_05_regular.wav",
+      "sha256": "2830b53ffbba256d6ace689769e8a2fefc459a4629c2de150c227f5b2df48948",
+      "stem": "rainbow_05_regular",
+      "start_frame_48k": 336314,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01462166130275384,
+      "peak_after_resampling": 0.20339725387979105
+     },
+     "source_B": {
+      "relative_path": "p072/rainbow_03_regular.wav",
+      "sha256": "d4551d4461062e91d856dfe1c9a88ab113a354fcefaab368630c7c6da12c5c58",
+      "stem": "rainbow_03_regular",
+      "start_frame_48k": 187776,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.007262912577830231,
+      "peak_after_resampling": 0.053339817789764474
+     },
+     "source_A_scale_linear": 1.3678336261443291,
+     "source_B_scale_linear": 2.753716196591606
+    },
+    {
+     "id": "x-extra-p011-p047",
+     "split": "extra",
+     "speaker_A": "p011",
+     "speaker_B": "p047",
+     "source_A": {
+      "relative_path": "p011/sentences_20_regular.wav",
+      "sha256": "af9c5c208d0bb038c88bff3b06c361d6036edd23c093f43172d3aabb6217e529",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 191292,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.024883858853565952,
+      "peak_after_resampling": 0.2727006081114569
+     },
+     "source_B": {
+      "relative_path": "p047/sentences_20_regular.wav",
+      "sha256": "28546478bbd2f580c0d5542170a85c87f737b642b336769f480134ad18d0b949",
+      "stem": "sentences_20_regular",
+      "start_frame_48k": 150568,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01637926892035408,
+      "peak_after_resampling": 0.16203814610091255
+     },
+     "source_A_scale_linear": 0.803733862890559,
+     "source_B_scale_linear": 1.2210557197181453
+    },
+    {
+     "id": "x-extra-p021-p081",
+     "split": "extra",
+     "speaker_A": "p021",
+     "speaker_B": "p081",
+     "source_A": {
+      "relative_path": "p021/rainbow_02_regular.wav",
+      "sha256": "751c0ae39845ee2b0634df29085b3f1b95d0ece54dfba0e72c155dd3a688d830",
+      "stem": "rainbow_02_regular",
+      "start_frame_48k": 195261,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011056335838723426,
+      "peak_after_resampling": 0.06026272754168816
+     },
+     "source_B": {
+      "relative_path": "p081/sentences_01_regular.wav",
+      "sha256": "90805e88692ccbf365d162e9b1ac1ed2bb6a40a79807e11966405f9b7055d52f",
+      "stem": "sentences_01_regular",
+      "start_frame_48k": 163865,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.01221144423152738,
+      "peak_after_resampling": 0.11170956503983241
+     },
+     "source_A_scale_linear": 1.8089175556654598,
+     "source_B_scale_linear": 1.637807913691667
+    }
+   ]
+  },
+  {
+   "batch": 15,
+   "pool": "extra (EARS train-split speakers; no network scoring)",
+   "scenes": [
+    {
+     "id": "x-extra-p012-p019",
+     "split": "extra",
+     "speaker_A": "p012",
+     "speaker_B": "p019",
+     "source_A": {
+      "relative_path": "p012/sentences_18_regular.wav",
+      "sha256": "edc5d4cbd42d712174e490424250d013cd70a0d1122283916eb7f926e636f453",
+      "stem": "sentences_18_regular",
+      "start_frame_48k": 281985,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.0059366574800744625,
+      "peak_after_resampling": 0.06021788514399648
+     },
+     "source_B": {
+      "relative_path": "p019/sentences_19_regular.wav",
+      "sha256": "00778dfd199b0dbf84e6efe09fa9d63438b8e7d1e3e5a0f28c886e7bee205a57",
+      "stem": "sentences_19_regular",
+      "start_frame_48k": 108573,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.011351089800691388,
+      "peak_after_resampling": 0.09707064674845291
+     },
+     "source_A_scale_linear": 3.368899092987447,
+     "source_B_scale_linear": 1.7619453595355938
+    },
+    {
+     "id": "x-extra-p031-p037",
+     "split": "extra",
+     "speaker_A": "p031",
+     "speaker_B": "p037",
+     "source_A": {
+      "relative_path": "p031/sentences_17_regular.wav",
+      "sha256": "89ec094b5eafbdcc76882bd20c8d15fa8f3d2f8eb5f075d666e9f39a4465725c",
+      "stem": "sentences_17_regular",
+      "start_frame_48k": 203322,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.010266082836720666,
+      "peak_after_resampling": 0.1169234597948225
+     },
+     "source_B": {
+      "relative_path": "p037/rainbow_04_regular.wav",
+      "sha256": "0882816efac580540d55b7c99c5d7280e4c97a53016cf882c34a58dae1759a99",
+      "stem": "rainbow_04_regular",
+      "start_frame_48k": 177462,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.02029780518210488,
+      "peak_after_resampling": 0.20648142420232707
+     },
+     "source_A_scale_linear": 1.9481627333516311,
+     "source_B_scale_linear": 0.9853282076838814
+    },
+    {
+     "id": "x-extra-p061-p077",
+     "split": "extra",
+     "speaker_A": "p061",
+     "speaker_B": "p077",
+     "source_A": {
+      "relative_path": "p061/sentences_21_regular.wav",
+      "sha256": "cf649936b22242cb90d28f85eb0e2ef69f437d0d37299b73e21f2733757b302f",
+      "stem": "sentences_21_regular",
+      "start_frame_48k": 279630,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.009850814289872174,
+      "peak_after_resampling": 0.06682193188156192
+     },
+     "source_B": {
+      "relative_path": "p077/sentences_02_regular.wav",
+      "sha256": "7885209a20edd3fbf26151e83d0bafb52d3e77612f2c6b503d784cb798d42281",
+      "stem": "sentences_02_regular",
+      "start_frame_48k": 395800,
+      "frames_48k": 288000,
+      "rms_after_resampling": 0.008481552174497574,
+      "peak_after_resampling": 0.06415243716281292
+     },
+     "source_A_scale_linear": 2.030289010783851,
+     "source_B_scale_linear": 2.3580589482354686
+    }
+   ]
+  }
+ ]
+}

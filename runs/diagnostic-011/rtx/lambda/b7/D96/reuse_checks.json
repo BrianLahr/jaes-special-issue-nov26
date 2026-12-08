@@ -1,0 +1,654 @@
+{
+  "tolerance": 1e-12,
+  "checks": [
+    {
+      "case_id": "p003-p039_+020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7573522071464177,
+      "recomputed": 0.7573522071464177,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7030049479420029,
+      "recomputed": 0.7030049479420029,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9044113880241734,
+      "recomputed": 0.9044113880241734,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8322667462559266,
+      "recomputed": 0.8322667462559266,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7978907432975749,
+      "recomputed": 0.7978907432975749,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.797352511541588,
+      "recomputed": 0.797352511541588,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9344632456074736,
+      "recomputed": 0.9344632456074736,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8787034769541624,
+      "recomputed": 0.8787034769541624,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7774624397700826,
+      "recomputed": 0.7774624397700826,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7838848081534424,
+      "recomputed": 0.7838848081534424,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9275718282606868,
+      "recomputed": 0.9275718282606868,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_+120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8694782019360543,
+      "recomputed": 0.8694782019360543,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7568315082781027,
+      "recomputed": 0.7568315082781027,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7050272729708886,
+      "recomputed": 0.7050272729708886,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9061158255293508,
+      "recomputed": 0.9061158255293508,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8340118328730949,
+      "recomputed": 0.8340118328730949,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7966631874637146,
+      "recomputed": 0.7966631874637146,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7983187270631834,
+      "recomputed": 0.7983187270631834,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9354552766179275,
+      "recomputed": 0.9354552766179275,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8799866474161631,
+      "recomputed": 0.8799866474161631,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7752346262682058,
+      "recomputed": 0.7752346262682058,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.783035888869903,
+      "recomputed": 0.783035888869903,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9269972119208367,
+      "recomputed": 0.9269972119208367,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p003-p039_-120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8691480024634115,
+      "recomputed": 0.8691480024634115,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7845166615127833,
+      "recomputed": 0.7845166615127833,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7236659539309814,
+      "recomputed": 0.7236659539309814,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.8997307088752113,
+      "recomputed": 0.8997307088752113,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8353444646409799,
+      "recomputed": 0.8353444646409799,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.8255721245134309,
+      "recomputed": 0.8255721245134309,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.8014739527763752,
+      "recomputed": 0.8014739527763752,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9250794043875873,
+      "recomputed": 0.9250794043875873,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8740327930121595,
+      "recomputed": 0.8740327930121595,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.8110330753756302,
+      "recomputed": 0.8110330753756302,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7865372033724063,
+      "recomputed": 0.7865372033724063,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9159188496219709,
+      "recomputed": 0.9159188496219709,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_+120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8634862053983426,
+      "recomputed": 0.8634862053983426,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7804361173487323,
+      "recomputed": 0.7804361173487323,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7248060253760462,
+      "recomputed": 0.7248060253760462,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9003073957574567,
+      "recomputed": 0.9003073957574567,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8365258931387232,
+      "recomputed": 0.8365258931387232,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.825939042735762,
+      "recomputed": 0.825939042735762,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7998560588389719,
+      "recomputed": 0.7998560588389719,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9247506314995283,
+      "recomputed": 0.9247506314995283,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8739346035113436,
+      "recomputed": 0.8739346035113436,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.8086660362797805,
+      "recomputed": 0.8086660362797805,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.7860165072277916,
+      "recomputed": 0.7860165072277916,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.9158474455610371,
+      "recomputed": 0.9158474455610371,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p030-p065_-120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.8632191675179185,
+      "recomputed": 0.8632191675179185,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.692481698330323,
+      "recomputed": 0.692481698330323,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.6125843225582879,
+      "recomputed": 0.6125843225582879,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.792488999430362,
+      "recomputed": 0.792488999430362,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.724391252294259,
+      "recomputed": 0.724391252294259,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.722358092386536,
+      "recomputed": 0.722358092386536,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.699765177670724,
+      "recomputed": 0.699765177670724,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.8255557557076926,
+      "recomputed": 0.8255557557076926,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.7726347980925965,
+      "recomputed": 0.7726347980925965,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7044198934851322,
+      "recomputed": 0.7044198934851322,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.6861350964682351,
+      "recomputed": 0.6861350964682351,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.8152698924929124,
+      "recomputed": 0.8152698924929124,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_+120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.7603694508294127,
+      "recomputed": 0.7603694508294127,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-020",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.6940420449924865,
+      "recomputed": 0.6940420449924865,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-020",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.6165950222253063,
+      "recomputed": 0.6165950222253063,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-020",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.7949513426580684,
+      "recomputed": 0.7949513426580684,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-020",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.7276061177848688,
+      "recomputed": 0.7276061177848688,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-060",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7241813724685533,
+      "recomputed": 0.7241813724685533,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-060",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.6983026194750359,
+      "recomputed": 0.6983026194750359,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-060",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.8250734102351709,
+      "recomputed": 0.8250734102351709,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-060",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.772634665431154,
+      "recomputed": 0.772634665431154,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-120",
+      "condition": "AUXIVA",
+      "source": "record AUXIVA",
+      "expected": 0.7041268486826743,
+      "recomputed": 0.7041268486826743,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-120",
+      "condition": "MASK",
+      "source": "record MASK",
+      "expected": 0.6844842031213518,
+      "recomputed": 0.6844842031213518,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-120",
+      "condition": "ORACLE0",
+      "source": "record ORACLE0",
+      "expected": 0.8146710026800531,
+      "recomputed": 0.8146710026800531,
+      "abs_difference": 0.0,
+      "ok": true
+    },
+    {
+      "case_id": "p044-p068_-120",
+      "condition": "ORACLE_D",
+      "source": "record ORACLE_D_96",
+      "expected": 0.759837723917074,
+      "recomputed": 0.759837723917074,
+      "abs_difference": 0.0,
+      "ok": true
+    }
+  ],
+  "all_ok": true
+}

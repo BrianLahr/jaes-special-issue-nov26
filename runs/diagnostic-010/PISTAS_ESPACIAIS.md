@@ -75,7 +75,7 @@ A linha é estabelecida; a combinação exata parece nova.
 3. **Teste com o alvo deslocado δ = 0°, 4° e 10°.**
    - O teste honesto é 10°, fora do treino e de todos os nulos.
    - A NET-RAW grande do 008 também é avaliada nos três deslocamentos.
-4. **Treino até o platô:** para após 10 épocas seguidas melhorando menos de 0,1 dB, com teto de 15 h por rede.
+4. **Treino até o platô:** para após 10 épocas seguidas melhorando menos de 0,1 dB, com teto de 3 h por rede (15 h no total, emenda 3).
    - As curvas também são comparadas no mesmo tempo e na mesma época.
 
 **Limites que continuam:** uma cabeça (KEMAR), cena anecoica, uma semente por rede e só MBSTOI.

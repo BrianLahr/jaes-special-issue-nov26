@@ -4,7 +4,7 @@ rem robustness, then a 2x2 factorial of small nets {raw, blocking reference} x {
 rem target jittered +-4 deg in training}, <= %HOURS% h each, and evaluation of all four.
 rem MBSTOI: vectorised implementation (--mbstoi fast; agrees with pyclarity to < 1e-15).
 rem Run once:  call D:\brian\Python\jaes\brian-causal-aar-validation\train-010.cmd [hours, default 2.5]
-set W=D:\brian\Python\jaes\brian-causal-aar-validation\@CODE@
+set W=D:\brian\Python\jaes\brian-causal-aar-validation\64fa072bf16d57490cc79e0975639a4581175a1f
 set R=D:\brian\Python\jaes\brian-causal-aar-validation
 set TPY=D:\brian\Python\.venv\Scripts\python.exe
 set MPY=D:\brian\Python\jaes\mbstoi-venv\Scripts\python.exe

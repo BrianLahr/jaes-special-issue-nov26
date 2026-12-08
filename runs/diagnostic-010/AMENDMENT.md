@@ -1,0 +1,87 @@
+# diagnostic-010: revisão crítica e emenda antes do disparo (08/12/2026)
+
+Escrita antes de qualquer treino ou escore do 010. Este texto revisa o desenho do [PREREGISTRATION.md](PREREGISTRATION.md) contra a literatura e contra uma medição nova do KEMAR, e emenda o plano. O pré-registro original fica como está, e a fila original foi guardada em `train-010-original.cmd`.
+
+## 1. A ideia tem base na literatura?
+
+Sim. u = h_R0 ∗ x_L − h_L0 ∗ x_R é a **blocking matrix** de um beamformer GSC para dois microfones com função de transferência conhecida:
+
+- **GSC:** Griffiths & Jim, *IEEE Trans. Antennas Propag.* 30(1), 1982.
+- **GSC com funções de transferência relativas:** Gannot, Burshtein & Weinstein, *IEEE Trans. Signal Process.* 49(8), 2001.
+- **Forma usada aqui:** a multiplicação cruzada h_R0 ∗ x_L − h_L0 ∗ x_R evita dividir por h_L0.
+
+Dar a uma rede uma "referência de ruído" ou uma pista dependente da direção-alvo também é uma linha estabelecida:
+
+- **Beamformers neurais:** a rede estima máscaras e um filtro espacial clássico faz o resto (Heymann, Drude & Haeb-Umbach, ICASSP 2016; Erdogan et al., Interspeech 2016).
+- **Beamforming adaptativo aprendido de ponta a ponta:** FaSNet (Luo, Han, Mesgarani, Ceolini & Liu, ASRU 2019).
+- **Pistas condicionadas à direção do alvo:**
+  - o *angle feature* (Chen et al., IEEE SLT 2018);
+  - os *directional features* (Gu et al., "Neural spatial filter", Interspeech 2019): a distância entre a IPD observada e a IPD teórica da direção-alvo;
+  - o filtro não linear espacialmente seletivo (Tesch & Gerkmann, ICASSP 2023).
+- **Panorama de filtros multicanais e binaurais (MWF/GSC) para dispositivos auditivos:** Doclo, Kellermann, Makino & Nordholm, *IEEE Signal Process. Mag.* 32(2), 2015.
+- **Nossa rede de base:** a TasNet MIMO causal com saída binaural é o desenho de Han, Luo & Mesgarani (ICASSP 2020, "Real-time binaural speech separation with preserved spatial cues").
+- **"Physics-informed" no sentido amplo** (estrutura física como viés indutivo): Karniadakis et al., *Nat. Rev. Phys.* 3, 2021.
+
+Ao contrário das pistas IPD/ILD do 008, que a rede pode aprender sozinha a partir de L e R, u traz algo **caro de aprender**: um FIR de **307 taps** (a HRIR do KEMAR) num codificador que só vê 64 amostras por quadro. Esse é o argumento a favor.
+
+## 2. Medição nova: quanta física u carrega, e quão frágil ela é
+
+Cálculo na RTX com as HRIRs medidas do KEMAR (`KEMAR_s.sofa`). Energia de cada fonte na referência, relativa à energia dela no ouvido esquerdo, na faixa de 0,2 a 8 kHz:
+
+| Fonte em | u (HRIR, desenho atual) | x_L − x_R (sem física) |
+|---|---|---|
+| 0° (alvo) | **−328 dB** (anulado) | −11,3 dB |
+| 2° | −6,5 dB | −9,5 dB |
+| 4° | −0,8 dB | −2,3 dB |
+| 10° | +5,1 dB | +3,9 dB |
+| ±20° (interferente mais próximo) | +3,8 / +4,1 dB | +3,5 / +4,5 dB |
+| ±60° | 0,0 / +15,8 dB | 0,1 / +17,3 dB |
+
+Duas consequências:
+
+1. **A física não é trivial.**
+   - O KEMAR não é simétrico a 0°: ‖h_L − h_R‖/‖h_L‖ = 0,55 e a ILD chega a +5,7 dB (percentil 97,5).
+   - Uma simples diferença L − R só tira 11 dB do alvo, enquanto u o anula por completo.
+   - O controle "L − R" que eu temia ser equivalente não é necessário.
+2. **O nulo é estreitíssimo.**
+   - Com 2° de erro, a supressão do alvo cai de "infinita" para 6,5 dB; com 4°, para 0,8 dB.
+   - Com 4° de erro o alvo entra em u quase com o mesmo peso que um interferente a 20°.
+   - É o problema clássico de **vazamento do alvo na blocking matrix** sob erro de apontamento (Hoshuyama, Sugiyama & Hirano, *IEEE Trans. Signal Process.* 47(10), 1999), que no GSC causa cancelamento do próprio alvo.
+
+## 3. Falhas no desenho original
+
+1. **Atalho garantido no treino.**
+   - Todo alvo de treino está exatamente a 0°, com a mesma HRIR usada em u. A rede vê u perfeitamente livre de alvo em 100% dos exemplos e pode aprender a confiar nele cegamente.
+   - Em XR real (rastreamento de cabeça com erro de alguns graus, HRTF não individual, cabeça que se move), u nunca será limpo. O teste com δ = 4° do pré-registro **mede** esse problema, mas o desenho não dá à rede nenhuma chance de evitá-lo.
+   - A prática na literatura de pistas direcionais é treinar com a direção variando.
+2. **Uma semente por braço.** Diferenças pequenas de SNR de validação entre duas redes podem ser ruído de inicialização. O desenho fatorial abaixo dá duas comparações independentes do efeito de u, mas ainda não é replicação de semente.
+3. **Direção fixa.**
+   - u está amarrado a 0°, mas o AAR precisa reforçar quem o usuário olha, em qualquer direção.
+   - A grande vantagem de injetar física (vs. aprender implicitamente) seria a rede ficar **dirigível**: trocar a HRIR do look direction sem retreinar, como nos *directional features* de Gu et al. (2019) e no filtro seletivo de Tesch & Gerkmann (2023).
+   - Isso exige treinar com alvos em direções variadas e u calculado para a direção comandada. **Fica fora desta noite**, mas é o desdobramento natural se u ajudar.
+
+## 4. Emenda (o que muda antes do disparo)
+
+1. **Desenho fatorial 2 × 2**, mesma semente, dados e otimizador do pré-registro: {NET-SMALL-RAW, NET-SMALL-REF} × {alvo a 0° no treino, alvo com erro de direção}.
+   - **Erro de direção** (`--target-jitter-deg 4`): em cada cena de treino, o alvo é renderizado num azimute medido sorteado de {−4°, −2°, 0°, 2°, 4°}, enquanto u (e a rede) continuam assumindo 0°.
+   - O sorteio usa um gerador próprio: locutores, trechos, SIR e interferente de cada cena são **idênticos** entre os braços (testado).
+   - A validação interna continua a 0° em todas as variantes, para as curvas serem comparáveis.
+2. **Teto de 2,5 h por rede** (antes 3 h), para os quatro treinos caberem numa noite. Total estimado: ~11 h.
+3. **Escores com `--mbstoi fast`**: MBSTOI vetorizado, 1e-15 do pyclarity.
+   - Validado na RTX com o job λ/D96 completo do lote 1: 594 escores, |ΔQ| ≤ 7,8e-16, os 72 controles C1 a 1e-12 passaram, 116 s contra 203 s.
+   - A opção fica registrada no manifesto de cada escore.
+4. **Renders e avaliações sem mudança:** δ ∈ {0°, 4°, 10°}, NET-RAW do 008, run congelado `validation-lowlat-64`.
+   - δ = 4° fica dentro da faixa de erro do treino com jitter; δ = 10° fica fora dela.
+
+## 5. Hipóteses novas (somam-se a H21–H24, que continuam valendo para o par sem jitter)
+
+- **H25 (robustez aprendida).** A queda de B de δ = 0 para δ = 4° (λ = 1) é menor na NET-SMALL-REF-JIT4 do que na NET-SMALL-REF.
+- **H26 (custo do jitter).** Em δ = 0, a NET-SMALL-REF-JIT4 perde no máximo 0,01 de B contra a NET-SMALL-REF.
+- **H27 (a física sobrevive ao erro).** Em δ = 4°, B da NET-SMALL-REF-JIT4 é maior que o da NET-SMALL-RAW-JIT4 (média, e ≥ 12/18 cenas pareadas). Se falhar, u só ajuda no cenário casado e não serve para XR com rastreamento real.
+- **Leitura combinada:**
+  - Se H22 passa e H27 falha, a vantagem de u é um atalho de laboratório.
+  - Se H22 e H27 passam, vale o passo seguinte: a rede dirigível (item 3.3).
+
+## Limites que continuam
+
+Uma cabeça (KEMAR), anecoico, só MBSTOI e uma semente. O erro de direção em passos de 2°, que é a grade medida do SOFA, não cobre erros contínuos.

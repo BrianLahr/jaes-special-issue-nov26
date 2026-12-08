@@ -193,8 +193,8 @@ def main(args: argparse.Namespace) -> None:
     if manifest_hash != args.manifest_sha256:
         raise ValueError(f"unexpected frozen manifest: {manifest_hash}")
     manifest = read(run / "manifest.json")
-    if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
-        raise ValueError("expected the frozen 18-case validation grid")
+    if manifest["split"] not in ("validation", "extra") or len(manifest["cases"]) != 18:
+        raise ValueError("expected a frozen 18-case validation or extra (diagnostic-011) grid")
     cases = {case["case_id"]: case for case in manifest["cases"]}
     records = {cid: read(run / "records" / f"{cid}.json") for cid in cases}
     items = plan(sorted(cases), args.block)

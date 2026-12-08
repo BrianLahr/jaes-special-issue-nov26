@@ -40,6 +40,9 @@ SOURCE_HASH = "973ba322d9b2888da127808e15c55077252d17449453d4670a5f3f73de6bb97d"
 PROTOCOL_HASH = "233f0155a84d7c5f04cb1f5a3589d6c658e905f466b9f6da3ab8c705437f4b84"
 SOFA_HASH = "aa9cf9439e3450446ca18126e197b6d1fe8950cb504d1ed6a3e29be3c944a6cd"
 # analytical_optimal_sigma_deg from the pinned parent, evaluated before scoring.
+# Splits a run may open. "extra" = scene-pool dyads of EARS train-split speakers
+# (diagnostic-011, separators and oracles only). The test split is never allowed.
+ALLOWED_SPLITS = ("validation", "extra")
 SIGMA = {20: 7.996405802586428, 60: 23.989217554312127, 120: 47.97843485695603}
 MAX_GAIN_DB = 10.0
 
@@ -110,7 +113,28 @@ def frozen_inputs(args, spatial: dict) -> dict:
         return all((ears_root / scene[f"source_{source}"]["relative_path"]).is_file()
                    for source in ("A", "B"))
 
-    selected = select_validation_dyads(source["scenes"], set(summary["splits"]["validation"]), available)
+    pool_info = {}
+    if args.scene_pool is not None:
+        # diagnostic-011: one frozen batch of three disjoint dyads from the scene pool.
+        if args.scene_pool_sha256 is None or checksum(args.scene_pool) != args.scene_pool_sha256:
+            raise ValueError("scene pool hash missing or changed")
+        pool = read(args.scene_pool)
+        if pool["source_manifest_sha256"] != SOURCE_HASH:
+            raise ValueError("scene pool built from another source manifest")
+        batch = [b for b in pool["batches"] if b["batch"] == args.batch]
+        if len(batch) != 1:
+            raise ValueError(f"no batch {args.batch} in the scene pool")
+        selected = batch[0]["scenes"]
+        speakers = [s[f"speaker_{x}"] for s in selected for x in "AB"]
+        if (len(selected) != 3 or len(set(speakers)) != 6 or not all(map(available, selected))
+                or any(s["split"] not in ALLOWED_SPLITS for s in selected)
+                or set(speakers) & set(summary["splits"]["test"])):
+            raise ValueError("pool batch must hold three disjoint, available, non-test dyads")
+        pool_info = dict(scene_pool=str(args.scene_pool.resolve()), scene_pool_sha256=args.scene_pool_sha256,
+                         batch=args.batch, batch_pool=batch[0]["pool"])
+    else:
+        selected = select_validation_dyads(source["scenes"], set(summary["splits"]["validation"]), available)
+    run_split = "validation" if all(s["split"] == "validation" for s in selected) else "extra"
     exposures = read(ROOT / "provenance" / "rtx-20261203" / "plan.json")
     cases = []
     for dyad_index, scene in enumerate(selected, 1):
@@ -130,7 +154,7 @@ def frozen_inputs(args, spatial: dict) -> dict:
             # Fail before scoring if a selected excerpt or its provenance is wrong.
             load_scaled(scene[f"source_{label}"], scene[f"source_{label}_scale_linear"],
                         ears_root, 6.0, 0.02)
-    return dict(split="validation", parent_sha=PARENT_SHA, parent_submodule=PINNED_SUBMODULE,
+    return dict(split=run_split, **pool_info, parent_sha=PARENT_SHA, parent_submodule=PINNED_SUBMODULE,
                 revision=revision(ROOT), rate_hz=SOFA_RATE, n_fft=CONFIG.n_fft, hop=CONFIG.hop,
                 scoring="Full rendered source A clock [0, scene_length), including startup and fallback",
                 dataset="EARS regular read speech, KEMAR ears, anechoic static, 1.7 m, 0 deg elevation",
@@ -138,7 +162,9 @@ def frozen_inputs(args, spatial: dict) -> dict:
                 geometry_protocol_sha256=PROTOCOL_HASH, geometry_table_sha256=checksum(geometry_csv),
                 sofa_sha256=SOFA_HASH, mbstoi_gridcoarseness=1,
                 environment={key: version(key) for key in ("numpy", "scipy", "soundfile", "h5py", "pyclarity")},
-                python=sys.version, pilot_selection="lexical validation IDs; A<B; greedy disjoint, available",
+                python=sys.version,
+                pilot_selection=("scene pool batch (diagnostic-011)" if pool_info else
+                                 "lexical validation IDs; A<B; greedy disjoint, available"),
                 prior_exposed_scene_ids=[s["id"] for s in selected if s["id"] in exposures["scene_ids"]],
                 previous_notebook_speaker_overlap=sorted(
                     {s[f"speaker_{label}"] for s in selected for label in ("A", "B")}
@@ -231,8 +257,8 @@ def secondary(estimate, a, b, mixture, identity_available_samples: int, guard_st
 def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy: bool) -> dict:
     then = perf_counter()
     scene = case["scene"]
-    if scene["split"] != "validation":
-        raise ValueError("non-validation case blocked before opening audio")
+    if scene["split"] not in ALLOWED_SPLITS:
+        raise ValueError("test or unknown split blocked before opening audio")
     out = args.output / "scenes" / case["case_id"]
     out.mkdir(parents=True, exist_ok=False)
     prior = None
@@ -396,7 +422,7 @@ def cli(args) -> None:
         frozen.update(revision=revision(ROOT), input_manifest_sha256=args.manifest_sha256,
                       schedule="reserve one complete hop after collection for compute")
         write(manifest_path, frozen)
-    elif args.stage == "cell":
+    elif args.stage in ("cell", "freeze"):
         args.output.mkdir(exist_ok=False)
         (args.output / "records").mkdir()
         frozen = frozen_inputs(args, spatial)
@@ -424,10 +450,14 @@ def cli(args) -> None:
         if frozen.get("template_offset_deg", 0.0) != args.template_offset_deg:
             raise ValueError("--template-offset-deg differs from the frozen manifest")
     cases = frozen["cases"]
-    if (frozen["split"] != "validation" or len(cases) != 18 or
-            any(row["scene"]["split"] != "validation" for row in cases)):
-        raise ValueError("expected exact validation-only manifest")
-    block = cases[:1] if args.stage == "cell" else [row for row in cases if row["dyad_index"] <= args.dyads]
+    if (frozen["split"] not in ALLOWED_SPLITS or len(cases) != 18 or
+            any(row["scene"]["split"] not in ALLOWED_SPLITS for row in cases)
+            or (frozen["split"] == "validation" and any(row["scene"]["split"] != "validation" for row in cases))):
+        raise ValueError("expected an exact 18-case validation or extra manifest")
+    if args.stage == "freeze":
+        block = []  # manifest only: the grid job is submitted with its hash
+    else:
+        block = cases[:1] if args.stage == "cell" else [row for row in cases if row["dyad_index"] <= args.dyads]
     for case in block:
         file = args.output / "records" / f"{case['case_id']}.json"
         if file.exists():
@@ -457,7 +487,10 @@ if __name__ == "__main__":
     parser.add_argument("--source-manifest", type=Path, required=True)
     parser.add_argument("--geometry", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--stage", choices=("cell", "grid", "retime"), required=True)
+    parser.add_argument("--stage", choices=("cell", "grid", "retime", "freeze"), required=True)
+    parser.add_argument("--scene-pool", type=Path, help="diagnostic-011 scene pool (scene_pool.py)")
+    parser.add_argument("--scene-pool-sha256")
+    parser.add_argument("--batch", type=int, help="batch of the scene pool (three dyads)")
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--dyads", choices=(1, 2, 3), type=int, default=3)

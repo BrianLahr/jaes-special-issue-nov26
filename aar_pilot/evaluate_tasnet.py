@@ -1,4 +1,7 @@
-"""Evaluate a trained diagnostic-008 network on the frozen 18 validation scenes.
+"""Evaluate a trained MIMO TasNet (diagnostics 008/010) on an 18-scene validation grid.
+
+The grid is either the frozen ``validation-lowlat-64`` run or a diagnostic-010 mismatch
+re-render of the same 18 scenes (``render_mismatch.py``: target moved off the look direction).
 
 Two stages, because PyTorch and pyclarity live in different environments on the RTX:
 
@@ -12,6 +15,7 @@ leakage (``measure_leakage.measure``) and the GPU real-time factor.
     NET          y = x + lambda (g_A - 1) s_hat_A          (no B stream: s_hat_B = 0)
     ORACLE_D_A   y = x + lambda (g_A - 1) D_96(x_A)
     ORACLE0_A    y = x + lambda (g_A - 1) x_A
+    UNPROC       y = x   (scored here once per scene; must equal the frozen record when present)
 lambda in {1, 1.5, 2, 3}; B = Q - Q(UNPROC), L_delay = Q0 - QD, L_res = QD - Q.
 The network extracts only the look-direction target, so the B reinforcement (g_B - 1 ~ 0.05)
 is dropped for the network and for its matched oracles alike.
@@ -99,15 +103,20 @@ def effective_lag(estimate: np.ndarray, target: np.ndarray, max_lag: int = MAX_L
 
 def load_model(checkpoint: Path, device):
     import torch
-    from aar_pilot.tasnet import MIMOTasNet
+    from aar_pilot.tasnet import VARIANTS, build_model
     from aar_pilot.train_tasnet import SMOKE
 
     package = torch.load(checkpoint, map_location=device, weights_only=False)
     config = package["config"]
     if config["delivery_samples"] != DELIVERY:
         raise ValueError("checkpoint delivery delay differs from the declared 96 samples")
-    model = MIMOTasNet(spatial=config["variant"] == "spatial", **(SMOKE if config["smoke"] else {}))
-    model.load_state_dict(package["model"])
+    variant = config["variant"]
+    size = config.get("size") or (SMOKE if config["smoke"] else VARIANTS[variant]["size"])
+    reference = None
+    if VARIANTS[variant]["reference"]:  # placeholder of the right shape; the HRIRs come from the checkpoint
+        reference = torch.zeros(2, int(config["reference_taps"]))
+    model = build_model(variant, size, reference)
+    model.load_state_dict(package["model"])  # strict: includes the saved reference HRIRs
     return model.to(device).eval(), package
 
 
@@ -116,9 +125,15 @@ def infer(args) -> None:
     from aar_pilot.tasnet import STRIDE
 
     run = args.run.resolve()
-    if sha256(run / "manifest.json") != args.manifest_sha256:
-        raise ValueError("unexpected frozen manifest")
     manifest = read_json(run / "manifest.json")
+    run_digest = sha256(run / "manifest.json")
+    if args.manifest_sha256 is None:
+        # Only a diagnostic-010 re-render may be used without a pre-declared digest; its
+        # digest is recorded here and re-checked by the score stage.
+        if manifest.get("kind") != "diagnostic-010 mismatch":
+            raise ValueError("--manifest-sha256 is required for the frozen validation run")
+    elif run_digest != args.manifest_sha256:
+        raise ValueError("unexpected frozen manifest")
     if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
         raise ValueError("expected the frozen 18-case validation grid")
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
@@ -158,7 +173,8 @@ def infer(args) -> None:
         kind="diagnostic-008 inference", created_utc=datetime.now(timezone.utc).isoformat(),
         checkpoint=str(args.checkpoint.resolve()), checkpoint_sha256=sha256(args.checkpoint),
         checkpoint_epoch=package.get("epoch"), checkpoint_val_loss=package.get("val_loss"),
-        config=package["config"], run=str(run), run_manifest_sha256=args.manifest_sha256,
+        config=package["config"], run=str(run), run_manifest_sha256=run_digest,
+        run_kind=manifest.get("kind", "frozen validation"), target_offset_deg=manifest.get("target_offset_deg", 0.0),
         delivery_samples=DELIVERY, device=str(device), causality_check=causal, rows=rows))
     lags = sorted({r["lag_samples"] for r in rows})
     print(f"inference complete; measured lags {lags} (declared {DELIVERY}); causality {causal['ok']}",
@@ -206,14 +222,34 @@ def _score(item: dict) -> dict:
         a, _, direct, record = frozen_case(Path(item["run"]), item["case_id"])
         est = checked_wav(Path(item["inference"]) / "scenes" / item["case_id"] / "estimate_A.wav",
                           item["estimate_sha256"])
-        _DATA[key] = dict(a=a, direct=direct, est=est, gains=tuple(item["gains"]),
-                          unproc=float(record["scores"]["UNPROC"]))
+        _DATA[key] = dict(a=a, direct=direct, est=est, gains=tuple(item["gains"]))
     d = _DATA[key]
-    stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], DELIVERY), ORACLE0_A=d["a"])[item["condition"]]
     started = perf_counter()
-    q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
+    if item["condition"] == "UNPROC":
+        q = score(d["a"], d["direct"])
+    else:
+        stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], DELIVERY), ORACLE0_A=d["a"])[item["condition"]]
+        q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
     return {k: v for k, v in item.items() if k not in ("run", "inference")} | dict(
-        Q=float(q), UNPROC=d["unproc"], B=float(q) - d["unproc"], seconds=perf_counter() - started)
+        Q=float(q), seconds=perf_counter() - started)
+
+
+def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]:
+    """B = Q - UNPROC per scene. Frozen run: keep its recorded UNPROC (as in diagnostic-008)
+    and report the re-score difference as a check. Mismatch re-render: no record, the fresh
+    UNPROC is the baseline."""
+    fresh = {r["case_id"]: r["Q"] for r in scored if r["condition"] == "UNPROC"}
+    unproc, check = {}, {}
+    for cid, q in fresh.items():
+        frozen = read_json(run / "records" / f"{cid}.json").get("scores", {}).get("UNPROC")
+        unproc[cid] = q if frozen is None else float(frozen)
+        if frozen is not None:
+            check[cid] = q - float(frozen)
+    rows = [r | dict(UNPROC=unproc[r["case_id"]], B=r["Q"] - unproc[r["case_id"]])
+            for r in scored if r["condition"] != "UNPROC"]
+    if len(rows) != len(fresh) * len(CONDITIONS) * len(LAMBDAS):
+        raise ValueError("missing UNPROC or condition rows")
+    return rows, unproc, check
 
 
 def score_stage(args) -> None:
@@ -226,22 +262,25 @@ def score_stage(args) -> None:
     if sha256(run / "manifest.json") != meta["run_manifest_sha256"]:
         raise ValueError("frozen run changed since inference")
     cases = {c["case_id"]: c for c in read_json(run / "manifest.json")["cases"]}
-    items = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
-                  estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"],
-                  condition=c, **{"lambda": lam})
-             for r in meta["rows"] for c in CONDITIONS for lam in LAMBDAS]
+    base = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
+                 estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"]) for r in meta["rows"]]
+    items = ([b | dict(condition="UNPROC", **{"lambda": 0.0}) for b in base]
+             + [b | dict(condition=c, **{"lambda": lam}) for b in base for c in CONDITIONS for lam in LAMBDAS])
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
     _init_worker(str(args.parent))
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker,
                              initargs=(str(args.parent),)) as pool:
-        rows = list(pool.map(_score, items))
+        scored = list(pool.map(_score, items))
+    rows, unproc, unproc_check = with_benefit(scored, run)
     for row in rows:
         c = cases[row["case_id"]]
         row.update(dyad_index=c["dyad_index"], separation_deg=c["separation_deg"], side=c["side"])
     write_json(out / "scores.json", dict(
         definition=__doc__, inference_manifest_sha256=sha256(inference / "manifest.json"),
+        run_kind=meta.get("run_kind"), target_offset_deg=meta.get("target_offset_deg", 0.0),
+        unproc=unproc, unproc_rescore_minus_frozen=unproc_check,
         lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=DELIVERY,
         wall_seconds=perf_counter() - started, rows=rows))
     for lam in LAMBDAS:
@@ -256,7 +295,8 @@ if __name__ == "__main__":
     p = sub.add_parser("infer")
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--run", type=Path, required=True)
-    p.add_argument("--manifest-sha256", required=True)
+    p.add_argument("--manifest-sha256", default=None,
+                   help="required for the frozen run; omitted only for a diagnostic-010 mismatch render")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cpu", action="store_true")
     s = sub.add_parser("score")

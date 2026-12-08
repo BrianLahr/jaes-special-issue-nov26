@@ -7,6 +7,14 @@ Batches 1..K = diagnostic-011 outputs copied from the RTX into ``--batches`` wit
 The unit is the dyad (speaker pair; its 6 geometries share the same speech): scene values are
 averaged within a dyad, then dyads are resampled with replacement (percentile 95% CI,
 10 000 resamples, fixed seed). Pre-registration: runs/diagnostic-011/PREREGISTRATION.md.
+
+Everything is reported against the effective target gain, not lambda. The lambda runs composed
+y = x + lambda * sum_i (g_i - 1) s_hat_i with the same attention gains in every scene
+(g_A = 10 dB on the target at 0 deg, g_B ~ 0.44 dB on the masker), so lambda and g_A are one
+knob: the target receives G = 1 + lambda (g_A - 1). lambda = 0.5, 1, 1.5, 2, 3, 4 are
+G = 6.4, 10, 12.6, 14.5, 17.5, 19.7 dB; lambda = inf (direct path dropped) is the high-gain
+limit G -> inf (MBSTOI is essentially insensitive to overall level). The masker term scales along with it
+(G_B = 1 + lambda (g_B - 1): 0.2 dB at G = 6.4 dB to 1.6 dB at G = 19.7 dB).
 """
 from __future__ import annotations
 
@@ -24,6 +32,17 @@ SEED = 20261208
 DELAYS = (96, 192, 768)
 ORIGINAL_LAMBDA = {96: "runs/diagnostic-004/D96/scores.json", 192: "runs/diagnostic-003/D192/scores.json",
                    768: "runs/diagnostic-003/D768/scores.json"}
+G_A = 10 ** (10 / 20)  # target attention gain of every scene (MAX_GAIN_DB at azimuth 0)
+
+
+def target_gain_db(scale: float) -> float:
+    return math.inf if math.isinf(scale) else round(20 * math.log10(1 + scale * (G_A - 1)), 2)
+
+
+def gain_label(g: float) -> str:
+    return "∞" if math.isinf(g) else f"{g:.1f}".replace(".", ",")
+
+
 ORIGINAL = dict(surface="runs/diagnostic-006/surface/scores.json", leakage="runs/diagnostic-007/leakage/scores.json",
                 separator_leakage="runs/diagnostic-007/separator_leakage.json")
 
@@ -76,7 +95,9 @@ def load(batches: Path | None) -> dict[str, pd.DataFrame]:
     # ORACLE0 does not depend on D: the D768 pilot job ran without it, so take it from D96.
     o0 = lam_df[(lam_df.condition == "ORACLE0") & (lam_df.delay_samples == 96)]
     rest = lam_df[lam_df.condition != "ORACLE0"]
-    out["lambda"] = pd.concat([rest, *[o0.assign(delay_samples=d) for d in DELAYS]], ignore_index=True)
+    lam_df = pd.concat([rest, *[o0.assign(delay_samples=d) for d in DELAYS]], ignore_index=True)
+    lam_df["gain_db"] = lam_df["scale"].map(target_gain_db)
+    out["lambda"] = lam_df
     out["batches"] = found
     return out
 
@@ -122,17 +143,17 @@ def figures(t: dict[str, pd.DataFrame], folder: Path, n_dyads: int) -> None:
     import matplotlib.pyplot as plt
 
     folder.mkdir(parents=True, exist_ok=True)
-    lam = t["lambda_summary"]
-    scales = [s for s in (0.5, 1.0, 1.5, 2.0, 3.0, 4.0) if s in set(lam.scale)]
+    lam = t["gain_summary"]
+    scales = sorted(g for g in set(lam.gain_db) if not math.isinf(g))
     conds = [c for c in ("ORACLE0", "ORACLE_D", "MASK", "AUXIVA") if c in set(lam.condition)]
     colors = plt.cm.viridis(np.linspace(0.05, 0.9, len(scales)))
     fig, axes = plt.subplots(1, len(conds), figsize=(4 * len(conds), 4), sharey=True)
     for ax, cond in zip(axes, conds):
         for color, s in zip(colors, scales):
-            r = lam[(lam.condition == cond) & (lam.scale == s)].sort_values("delay_samples")
+            r = lam[(lam.condition == cond) & (lam.gain_db == s)].sort_values("delay_samples")
             ms = r.delay_samples / 44.1
             ax.errorbar(ms, r["mean"], yerr=[r["mean"] - r.ci_lo, r.ci_hi - r["mean"]], marker="o", ms=4,
-                        capsize=3, color=color, label=f"λ = {s:g}".replace(".", ","))
+                        capsize=3, color=color, label=f"G = {gain_label(s)} dB")
         ax.axhline(0, color="black", lw=0.8)
         ax.set_xscale("log")
         ax.set_xticks([2.18, 4.35, 17.4], ["2,18", "4,35", "17,4"])
@@ -143,7 +164,34 @@ def figures(t: dict[str, pd.DataFrame], folder: Path, n_dyads: int) -> None:
     axes[-1].legend(fontsize=8)
     fig.tight_layout()
     for ext in ("png", "pdf"):
-        fig.savefig(folder / f"fig1_B_latency_lambda_ci.{ext}", dpi=220, bbox_inches="tight")
+        fig.savefig(folder / f"fig1_B_latency_gain_ci.{ext}", dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+    # B against the effective target gain, one panel per latency (inf drawn at the right edge).
+    INF_X = 24.0
+    conds = [c for c in ("ORACLE0", "ORACLE_D", "ORACLE_D_GATED", "MASK", "AUXIVA") if c in set(lam.condition)]
+    colors = dict(zip(conds, plt.cm.tab10(np.arange(len(conds)))))
+    fig, axes = plt.subplots(1, len(DELAYS), figsize=(4.2 * len(DELAYS), 4), sharey=True)
+    for ax, d in zip(axes, DELAYS):
+        for cond in conds:
+            r = lam[(lam.condition == cond) & (lam.delay_samples == d)].copy()
+            r["x"] = r.gain_db.map(lambda g: INF_X if math.isinf(g) else g)
+            r = r.sort_values("x")
+            fin, inf = r[r.x < INF_X], r[r.x == INF_X]
+            ax.errorbar(fin.x, fin["mean"], yerr=[fin["mean"] - fin.ci_lo, fin.ci_hi - fin["mean"]], marker="o",
+                        ms=3, capsize=2, color=colors[cond], label=cond)
+            ax.errorbar(inf.x, inf["mean"], yerr=[inf["mean"] - inf.ci_lo, inf.ci_hi - inf["mean"]], marker="s",
+                        ms=4, capsize=2, color=colors[cond], ls="none")
+        ax.axhline(0, color="black", lw=0.8)
+        ax.axvline(21.8, color="gray", lw=0.6, ls=":")
+        ax.set_xticks([6.4, 10, 14.5, 19.7, INF_X], ["6,4", "10", "14,5", "19,7", "∞"])
+        ax.set_xlabel("ganho efetivo do alvo G (dB)")
+        ax.set_title(f"D = {d / 44.1:.2f} ms".replace(".", ","))
+    axes[0].set_ylabel(f"B = ΔMBSTOI (média, IC 95%, {n_dyads} díades)")
+    axes[-1].legend(fontsize=8)
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        fig.savefig(folder / f"fig4_B_vs_gain_ci.{ext}", dpi=220, bbox_inches="tight")
     plt.close(fig)
 
     s = t["surface_summary"]
@@ -196,22 +244,23 @@ def main(args) -> None:
     print(f"batches used: 0 + {data['batches']}; dyads: {n_dyads}")
     lam = data["lambda"]
     t = {}
-    t["lambda_summary"] = summarize(lam, ["condition", "delay_samples", "scale"])
-    t["lambda_by_separation"] = summarize(lam, ["condition", "delay_samples", "scale", "separation_deg"])
+    t["gain_summary"] = summarize(lam, ["condition", "delay_samples", "gain_db"])
+    t["gain_by_separation"] = summarize(lam, ["condition", "delay_samples", "gain_db", "separation_deg"])
     t["contrasts"] = pd.concat([
-        contrast(lam, ["delay_samples", "scale"], "MASK", "ORACLE_D"),
-        contrast(lam, ["delay_samples", "scale"], "AUXIVA", "ORACLE_D"),
-        contrast(lam, ["delay_samples", "scale"], "MASK", "AUXIVA"),
-        contrast(lam, ["delay_samples", "scale"], "ORACLE0", "ORACLE_D"),
+        contrast(lam, ["delay_samples", "gain_db"], "MASK", "ORACLE_D"),
+        contrast(lam, ["delay_samples", "gain_db"], "AUXIVA", "ORACLE_D"),
+        contrast(lam, ["delay_samples", "gain_db"], "MASK", "AUXIVA"),
+        contrast(lam, ["delay_samples", "gain_db"], "ORACLE0", "ORACLE_D"),
     ], ignore_index=True)
     gain = []
     for cond in ("MASK", "AUXIVA", "ORACLE_D"):
         sub = lam[lam.condition == cond].copy()
-        sub["lam"] = sub.scale.map(lambda v: "1" if v == 1.0 else f"{v:g}")
-        for s in sorted(set(sub.scale) - {1.0}):
-            g = contrast(sub[sub.scale.isin([1.0, s])].assign(condition=sub.lam), ["delay_samples"], f"{s:g}", "1")
-            gain.append(g.assign(condition=cond))
-    t["lambda_gain_contrasts"] = pd.concat(gain, ignore_index=True)
+        sub["G"] = sub.gain_db.map(lambda g: f"G={gain_label(g)} dB")
+        for g in sorted(set(sub.gain_db) - {10.0}):
+            c = contrast(sub[sub.gain_db.isin([10.0, g])].assign(condition=sub.G), ["delay_samples"],
+                         f"G={gain_label(g)} dB", "G=10,0 dB")
+            gain.append(c.assign(condition=cond, gain_db=g))
+    t["gain_contrasts_vs_10dB"] = pd.concat(gain, ignore_index=True)
     t["surface_summary"] = summarize(data["surface"], ["only", "delay", "gain_db"])
     t["leakage_summary"] = summarize(data["leakage"], ["only", "delay", "gain_db", "leak_db"])
     sep = data["separator_leakage"]
@@ -226,8 +275,8 @@ def main(args) -> None:
         batches=[0, *data["batches"]], n_dyads=int(n_dyads), n_boot=N_BOOT, seed=SEED,
         dyads=sorted(lam["dyad"].unique())), indent=1), encoding="utf-8")
     figures(t, out / "figures", n_dyads)
-    print((t["contrasts"].query("scale in [1.0, 2.0]")
-           [["contrast", "delay_samples", "scale", "mean", "ci_lo", "ci_hi", "n_positive", "n_dyads", "verdict"]]
+    print((t["contrasts"].query("gain_db in [10.0, 14.53]")
+           [["contrast", "delay_samples", "gain_db", "mean", "ci_lo", "ci_hi", "n_positive", "n_dyads", "verdict"]]
            .round(4).to_string(index=False)))
 
 

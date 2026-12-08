@@ -20,42 +20,55 @@ Fila na RTX em 08/12/2026: 72 jobs (#83–#154), todos com exit 0, código 86c40
 
 D em amostras a 44,1 kHz: 96 = 2,18 ms, 192 = 4,35 ms, 768 = 17,4 ms. B = MBSTOI(AAR) − MBSTOI(sem processamento).
 
+## Ganho efetivo G em vez de λ
+
+Os pilotos variavam λ em y = x + λ Σᵢ (gᵢ − 1) ŝᵢ. Em todas as cenas o ganho de atenção é o mesmo: g_A = 10 dB no alvo (0°) e g_B ≈ 0,44 dB no mascarador. Por isso λ e g_A são um botão só, e tudo aqui é reportado pelo **ganho efetivo do alvo G = 1 + λ(g_A − 1)**:
+
+| λ | 0,5 | 1 | 1,5 | 2 | 3 | 4 | ∞ |
+|---|---|---|---|---|---|---|---|
+| G (dB) | 6,4 | 10,0 | 12,6 | 14,5 | 17,5 | 19,7 | ∞ |
+
+- **G = ∞:** o caminho direto sai e fica só o reforço. É o limite de ganho alto, porque o MBSTOI praticamente não depende do nível global.
+- **Mascarador:** o termo do mascarador escala junto, de 0,2 dB (G = 6,4 dB) a 1,6 dB (G = 19,7 dB).
+- **Checagem:** o ORACLE_D em D96 bate com a superfície do 006 nos mesmos ganhos (G = 10 dB: +0,066 nos dois; 14,5 dB: +0,133 e +0,132).
+- **Nada foi reprocessado.** Os escores são os mesmos; só o eixo mudou (tabelas `gain_*.csv`, figuras `fig1_B_latency_gain_ci` e `fig4_B_vs_gain_ci`).
+
 ## 1. Custo da latência no oráculo (confirmado)
 
 Contraste ORACLE0 − ORACLE_D:
 
-| D | λ = 1 | λ = 2 | n_pos |
+| D | G = 10 dB | G = 14,5 dB | n_pos |
 |---|---|---|---|
 | 96 | +0,060 [0,057; 0,063] | +0,026 [0,025; 0,028] | 27/27 |
 | 192 | +0,083 [0,080; 0,087] | +0,059 [0,055; 0,064] | 27/27 |
 | 768 | +0,274 [0,261; 0,288] | +0,303 [0,285; 0,321] | 27/27 |
 
-As estimativas do piloto foram +0,062, +0,085 e +0,264, praticamente iguais. Para o oráculo atrasado com λ = 1, B fica em:
+As estimativas do piloto foram +0,062, +0,085 e +0,264, praticamente iguais. Para o oráculo atrasado com G = 10 dB, B fica em:
 
 - D96: +0,066 [0,057; 0,075];
 - D192: +0,043 [0,033; 0,053];
 - D768: −0,148 [−0,166; −0,129], com 0 de 27 díades positivas.
 
-O ganho cresce com λ em D96 e D192: com λ = 2 em D96, B = +0,133 [0,119; 0,146]. Em D768 nenhum λ salva.
+B cresce com G em D96 e D192: com G = 14,5 dB em D96, B = +0,133 [0,119; 0,146]. Em D768 nenhum ganho salva (fig. 4).
 
 ## 2. Separadores contra o oráculo atrasado (confirmado)
 
 | Contraste | D96 | D192 | D768 |
 |---|---|---|---|
-| MASK − ORACLE_D (λ=1) | −0,091 [−0,101; −0,083] | −0,076 [−0,083; −0,069] | −0,018 [−0,025; −0,012] |
-| AUXIVA − ORACLE_D (λ=1) | −0,071 [−0,080; −0,063] | −0,053 [−0,060; −0,045] | **+0,033 [0,024; 0,041]**, 25/27 |
-| MASK − AUXIVA (λ=1) | −0,020 [−0,025; −0,014] | −0,023 [−0,029; −0,017] | −0,051 [−0,058; −0,044] |
+| MASK − ORACLE_D (G=10 dB) | −0,091 [−0,101; −0,083] | −0,076 [−0,083; −0,069] | −0,018 [−0,025; −0,012] |
+| AUXIVA − ORACLE_D (G=10 dB) | −0,071 [−0,080; −0,063] | −0,053 [−0,060; −0,045] | **+0,033 [0,024; 0,041]**, 25/27 |
+| MASK − AUXIVA (G=10 dB) | −0,020 [−0,025; −0,014] | −0,023 [−0,029; −0,017] | −0,051 [−0,058; −0,044] |
 
 - **AUXIVA − ORACLE_D em D768** cruzava o zero no piloto (+0,010) e agora fica positivo.
   - Isso não é benefício da AuxIVA: nessa latência todos têm B < 0, e ela só perde menos (−0,115 contra −0,148).
-- **MASK − AUXIVA em D96 com λ = 1** cruzava o zero no piloto e agora é negativo.
-- **Com λ = 2 em D96 a ordem se inverte:** MASK − AUXIVA = +0,013 [0,005; 0,021], como no piloto.
+- **MASK − AUXIVA em D96 com G = 10 dB** cruzava o zero no piloto e agora é negativo.
+- **Com G = 14,5 dB em D96 a ordem se inverte:** MASK − AUXIVA = +0,013 [0,005; 0,021], como no piloto.
 
 ## 3. Benefício absoluto dos separadores
 
 B médio, com IC 95% e n_pos de 27:
 
-| | λ = 1 | λ = 2 | λ = 4 | λ = ∞ |
+| | G = 10 dB | G = 14,5 dB | G = 19,7 dB | G = ∞ |
 |---|---|---|---|---|
 | MASK D96 | −0,025 [−0,031; −0,019] 0 | **+0,012 [0,007; 0,017] 22** | **+0,023 [0,017; 0,029] 25** | **+0,028 [0,022; 0,034] 25** |
 | MASK D192 | −0,033 [−0,040; −0,025] 1 | −0,004 [−0,012; 0,004] 12 | +0,008 [−0,001; 0,016] 18 | **+0,011 [0,002; 0,020] 19** |
@@ -64,10 +77,10 @@ B médio, com IC 95% e n_pos de 27:
 | AUXIVA D192 | −0,009 [−0,015; −0,004] 7 | +0,004 [−0,004; 0,012] 16 | +0,006 [−0,005; 0,016] 17 | −0,222 (0/27) |
 | AUXIVA D768 | −0,115 | −0,126 | −0,129 | −0,357 (todos 0/27) |
 
-- **MASK com D ≤ 2,18 ms e λ ≥ 2:** é o único separador real com benefício positivo e IC fora do zero. Ele é pequeno, cerca de +0,01 a +0,03 de MBSTOI, e o efeito é pouco mais que a metade da estimativa piloto (+0,024 em λ = 2 e +0,036 em λ = ∞).
-  - Em D192 só o λ = ∞ sai do zero.
-- **AuxIVA:** não tem benefício significativo em nenhum ponto da média. Por separação, com λ = 1, aparece um efeito positivo a 20° (D96: +0,026 [0,020; 0,033], 26/27; D192: +0,014 [0,008; 0,020]), e negativo a 60° e 120°.
-- **λ > 1 ajuda o MASK** em D96 e D192 (2 − 1: +0,037 e +0,029, 27/27) e atrapalha em D768. Na AuxIVA o ganho de λ é ~0 e λ = ∞ é catastrófico.
+- **MASK com D ≤ 2,18 ms e G ≥ 14,5 dB:** é o único separador real com benefício positivo e IC fora do zero. Ele é pequeno, cerca de +0,01 a +0,03 de MBSTOI, e o efeito é pouco mais que a metade da estimativa piloto (+0,024 em G = 14,5 dB e +0,036 em G = ∞).
+  - Em D192 só G = ∞ sai do zero.
+- **AuxIVA:** não tem benefício significativo em nenhum ponto da média. Por separação, com G = 10 dB, aparece um efeito positivo a 20° (D96: +0,026 [0,020; 0,033], 26/27; D192: +0,014 [0,008; 0,020]), e negativo a 60° e 120°.
+- **Subir G acima de 10 dB ajuda o MASK** em D96 e D192 (14,5 − 10 dB: +0,037 e +0,029, 27/27) e atrapalha em D768. Na AuxIVA, subir G dá ~0, e G = ∞ é catastrófico (provavelmente porque, sem o caminho direto, sobram só a estimativa e os artefatos dela).
 
 ## 4. Design chart do oráculo (fig. 2, superfície B(D, G))
 
@@ -117,8 +130,8 @@ Em todas as díades o L_eq sobe com D, e a AuxIVA fica acima do MASK. As estimat
 | O oráculo atrasado ainda ajuda em D ≤ 4,35 ms, e não em 17,4 ms | confirmado |
 | Os separadores perdem para o oráculo atrasado em D ≤ 4,35 ms | confirmado |
 | A AuxIVA vaza menos que o MASK, mas não converte isso em benefício | confirmado |
-| Benefício positivo do MASK em D96 com λ ≥ 2 | confirmado, com efeito ~metade do piloto |
-| MASK − AUXIVA em D96, λ = 1, sem diferença | **não confirmado**: o MASK é pior (−0,020) |
+| Benefício positivo do MASK em D96 com G ≥ 14,5 dB | confirmado, com efeito ~metade do piloto |
+| MASK − AUXIVA em D96, G = 10 dB, sem diferença | **não confirmado**: o MASK é pior (−0,020) |
 | AUXIVA ≈ ORACLE_D em D768 | **revisado**: a AuxIVA fica acima (+0,033), mas ambos com B < 0 |
 | Fronteira do design chart (~6 ms com 10 dB, ~10 ms com 20 dB) | confirmada, com IC estreito |
 

@@ -116,3 +116,32 @@ Pedido do Brian: deixar cada rede treinar até 15 h enquanto ainda melhorar de f
 
 - **H28.** Em δ = 4°, B da NET-SMALL-REFMULTI-JIT4 é maior que o da NET-SMALL-RAW-JIT4 (média, e ≥ 12/18 cenas pareadas).
 - **H29.** Em δ = 10°, a NET-SMALL-REFMULTI-JIT4 não fica abaixo da NET-SMALL-RAW-JIT4 por mais de 0,01 de B.
+
+---
+
+# Emenda 3 (08/12/2026, 23:45 UTC, depois do disparo): orçamento total de 15 h
+
+Correção do Brian: as 15 h eram o teto **total** dos cinco treinos, não de cada rede. O orçamento passa a ser **3 h por rede** (15 h no total). O critério de platô (10 épocas com < 0,1 dB) continua valendo dentro das 3 h.
+
+Nenhum escore do 010 existia quando a emenda foi feita. Só o #166 (small-raw) estava treinando, com 2,1 h e 41 épocas.
+
+## Como foi aplicada (scripts em `rtx-ops/`)
+
+- **#167–#170 (ainda na fila):** o argumento `--max-hours 15` foi trocado por `3` direto na fila (`recap_010.py`, só para jobs em estado `queued`).
+  - Cancelar e resubmeter mandaria os treinos para o fim da fila, depois das avaliações que dependem deles. Editar no lugar preserva a ordem FIFO.
+  - Os outros argumentos não mudaram.
+- **#166 (rodando, lançado com 15 h):** um vigia na própria RTX (`stop166.py`, lançado por `launch.ps1`, independente desta sessão) faz o seguinte:
+  - acompanha o `log.csv`;
+  - quando fecha a última época que cabe no orçamento que as outras redes têm (3 h − 600 s de margem = 10 200 s), espera 45 s para o `best.pt` e o `last.pt` serem gravados;
+  - encerra o processo do job;
+  - grava `small-raw/stopped_at_3h.json` com a última época e o horário.
+- **Consequências para o #166:**
+  - Até o corte, o treino é idêntico ao que teria com `--max-hours 3`, porque o teto não muda nada antes de ser atingido.
+  - O #166 aparece como `failed` na fila e não grava `train_summary.json`. As avaliações usam o `best.pt` e não mudam.
+- **Diferença residual:** com `--max-hours 3`, a rede faria uma época parcial até 10 200 s e a validaria. O #166 para na última época completa antes disso, isto é, no máximo uma época (~2,7 min) a menos.
+
+## O que muda na análise
+
+- A comparação pelo `best.pt` vira "cada rede até o platô ou até 3 h".
+- A comparação em tempo e época iguais (H21) não muda.
+- Se uma rede bater as 3 h ainda melhorando, isso é reportado. O `last.pt` permite continuar o treino depois (ver README da RTX).

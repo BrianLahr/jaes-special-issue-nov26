@@ -1,0 +1,6 @@
+[GpuQueue] job=79 start=2026-12-08T11:06:40+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\33bef632784e03feb3f48c8c8f81c4daea0413f0
+lambda=1.0: B_NET=+0.0702  B_ORACLE_D_A=+0.0801  B_ORACLE0_A=+0.1474
+lambda=1.5: B_NET=+0.1150  B_ORACLE_D_A=+0.1283  B_ORACLE0_A=+0.1701
+lambda=2.0: B_NET=+0.1369  B_ORACLE_D_A=+0.1527  B_ORACLE0_A=+0.1843
+lambda=3.0: B_NET=+0.1579  B_ORACLE_D_A=+0.1777  B_ORACLE0_A=+0.2011
+[GpuQueue] end=2026-12-08T11:08:15+00:00 exit=0

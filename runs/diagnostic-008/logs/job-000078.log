@@ -1,0 +1,21 @@
+[GpuQueue] job=78 start=2026-12-08T11:06:13+00:00 cwd=D:\brian\Python\jaes\brian-causal-aar-validation\33bef632784e03feb3f48c8c8f81c4daea0413f0
+p090-p091_-020 lag=96 leak_eq=34.9 dB rtf=0.0455
+p090-p091_+020 lag=96 leak_eq=38.8 dB rtf=0.0089
+p090-p091_-060 lag=96 leak_eq=49.0 dB rtf=0.0088
+p090-p091_+060 lag=96 leak_eq=47.4 dB rtf=0.0089
+p090-p091_-120 lag=96 leak_eq=48.2 dB rtf=0.0168
+p090-p091_+120 lag=96 leak_eq=46.9 dB rtf=0.0139
+p092-p093_-020 lag=96 leak_eq=34.5 dB rtf=0.0211
+p092-p093_+020 lag=96 leak_eq=37.2 dB rtf=0.0153
+p092-p093_-060 lag=96 leak_eq=49.0 dB rtf=0.0235
+p092-p093_+060 lag=96 leak_eq=39.3 dB rtf=0.0153
+p092-p093_-120 lag=96 leak_eq=47.3 dB rtf=0.0202
+p092-p093_+120 lag=96 leak_eq=39.1 dB rtf=0.0147
+p094-p095_-020 lag=96 leak_eq=34.6 dB rtf=0.0195
+p094-p095_+020 lag=96 leak_eq=37.2 dB rtf=0.0148
+p094-p095_-060 lag=96 leak_eq=56.2 dB rtf=0.0133
+p094-p095_+060 lag=96 leak_eq=44.3 dB rtf=0.0131
+p094-p095_-120 lag=96 leak_eq=49.2 dB rtf=0.0217
+p094-p095_+120 lag=96 leak_eq=44.3 dB rtf=0.0154
+inference complete; measured lags [96] (declared 96); causality True
+[GpuQueue] end=2026-12-08T11:06:39+00:00 exit=0

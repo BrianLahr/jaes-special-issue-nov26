@@ -27,6 +27,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from aar_pilot import mbstoi_select  # noqa: E402
 from aar_pilot.diagnostics import gate_from_blocks, levels, shift  # noqa: E402
 
 EXPECTED_MANIFESTS = {
@@ -199,6 +200,8 @@ def _jsonable(row: dict) -> dict:
 def main(args: argparse.Namespace) -> None:
     from aar_pilot.run import PARENT_SHA, checksum, read, revision, verify_parent
 
+    mbstoi_select.select(getattr(args, "mbstoi", "reference"))
+
     verify_parent(args.parent)
     run = args.run.resolve()
     manifest_hash = checksum(run / "manifest.json")
@@ -246,6 +249,7 @@ def main(args: argparse.Namespace) -> None:
         run=str(run), run_manifest_sha256=manifest_hash, run_revision=manifest["revision"],
         delay_samples=args.delay, parent_sha=PARENT_SHA, code_revision=revision(ROOT),
         pyclarity_version=version("pyclarity"), mbstoi_sha256=checksum(Path(mbstoi_impl.__file__)),
+        **mbstoi_select.info(),
         lambdas=list(lambdas), methods=list(METHODS), with_oracle0=args.with_oracle0,
         level_control=dict(cases=list(LEVEL_CASES), factors=list(LEVEL_FACTORS),
                            scale=LEVEL_LAMBDA) if args.with_level else None,
@@ -315,4 +319,5 @@ if __name__ == "__main__":
     parser.add_argument("--lambdas", type=float, nargs="+", help="subset of the lambda grid")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--max-seconds", type=int, required=True)
+    mbstoi_select.add_argument(parser)
     main(parser.parse_args())

@@ -42,6 +42,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from aar_pilot import mbstoi_select  # noqa: E402
 from aar_pilot.evaluation import delayed  # noqa: E402
 from aar_pilot.measure_leakage import measure  # noqa: E402
 
@@ -255,6 +256,8 @@ def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]
 def score_stage(args) -> None:
     from aar_pilot.run import verify_parent
 
+    mbstoi_select.select(getattr(args, "mbstoi", "reference"))
+
     verify_parent(args.parent)
     inference = args.inference.resolve()
     meta = read_json(inference / "manifest.json")
@@ -280,7 +283,7 @@ def score_stage(args) -> None:
     write_json(out / "scores.json", dict(
         definition=__doc__, inference_manifest_sha256=sha256(inference / "manifest.json"),
         run_kind=meta.get("run_kind"), target_offset_deg=meta.get("target_offset_deg", 0.0),
-        unproc=unproc, unproc_rescore_minus_frozen=unproc_check,
+        unproc=unproc, unproc_rescore_minus_frozen=unproc_check, **mbstoi_select.info(),
         lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=DELIVERY,
         wall_seconds=perf_counter() - started, rows=rows))
     for lam in LAMBDAS:
@@ -304,5 +307,6 @@ if __name__ == "__main__":
     s.add_argument("--parent", type=Path, required=True)
     s.add_argument("--output", type=Path, required=True)
     s.add_argument("--workers", type=int, default=12)
+    mbstoi_select.add_argument(s)
     options = parser.parse_args()
     (infer if options.stage == "infer" else score_stage)(options)

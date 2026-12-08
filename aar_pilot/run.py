@@ -24,6 +24,7 @@ import soundfile as sf
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from aar_pilot import mbstoi_select
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
 from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, RECHECK_CONFIRM, KINDS, MARGIN_DB, Separation,
                                  infer_scene, make_config, sampled_hrir_templates,
@@ -160,7 +161,7 @@ def frozen_inputs(args, spatial: dict) -> dict:
                 dataset="EARS regular read speech, KEMAR ears, anechoic static, 1.7 m, 0 deg elevation",
                 seconds=6.0, dry_source_rms=0.02, source_manifest_sha256=SOURCE_HASH,
                 geometry_protocol_sha256=PROTOCOL_HASH, geometry_table_sha256=checksum(geometry_csv),
-                sofa_sha256=SOFA_HASH, mbstoi_gridcoarseness=1,
+                sofa_sha256=SOFA_HASH, mbstoi_gridcoarseness=1, **mbstoi_select.info(),
                 environment={key: version(key) for key in ("numpy", "scipy", "soundfile", "h5py", "pyclarity")},
                 python=sys.version,
                 pilot_selection=("scene pool batch (diagnostic-011)" if pool_info else
@@ -177,8 +178,16 @@ def score(reference: np.ndarray, waveform: np.ndarray) -> float:
 
     if waveform.shape != reference.shape or not np.isfinite(waveform).all():
         raise ValueError("MBSTOI inputs must share the full finite binaural scoring interval")
-    value = mbstoi_score(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
-                         SOFA_RATE, 1)
+    from aar_pilot import mbstoi_select
+
+    if mbstoi_select.current() == "fast":
+        from aar_pilot.fast_mbstoi import mbstoi_fast
+
+        value = mbstoi_fast(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
+                            SOFA_RATE, 1)
+    else:
+        value = mbstoi_score(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
+                             SOFA_RATE, 1)
     if not np.isfinite(value):
         raise ValueError("nonfinite MBSTOI")
     return value
@@ -508,7 +517,9 @@ if __name__ == "__main__":
     parser.add_argument("--template-offset-deg", type=float, default=0.0,
                         help="diagnostic-009: template of A taken this many degrees towards B "
                              "(wrong look direction); 0 reproduces the frozen pilots")
+    mbstoi_select.add_argument(parser)
     options = parser.parse_args()
+    mbstoi_select.select(options.mbstoi)
     worker_flag = "JAES_AAR_PILOT_TIMED_SUBPROCESS"
     if os.environ.get(worker_flag) == "1":
         cli(options)

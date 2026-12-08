@@ -81,7 +81,10 @@ def train(args) -> None:
     args.output.mkdir(parents=True, exist_ok=True)
     split = speaker_split(args.scenes_manifest, args.validation_run_manifest)
     hrirs = load_hrirs(args.sofa)
-    train_sampler = SceneSampler(args.ears, split["train"], hrirs, SEED)
+    # Look-direction jitter only in training; internal validation stays at exactly 0 deg so
+    # that every variant's validation curve is measured on the same scenes.
+    train_sampler = SceneSampler(args.ears, split["train"], hrirs, SEED,
+                                 target_jitter_deg=args.target_jitter_deg)
     val_sampler = SceneSampler(args.ears, split["internal_validation"], hrirs, SEED + 1)
     reference = look_direction_hrir(hrirs) if VARIANTS[args.variant]["reference"] else None
     model = build_model(args.variant, SMOKE if args.smoke else None, reference).to(device)
@@ -94,6 +97,8 @@ def train(args) -> None:
     config = dict(variant=args.variant, smoke=args.smoke, seed=SEED, batch=args.batch, lr=args.lr,
                   steps_per_epoch=args.steps_per_epoch, val_examples=args.val_examples,
                   max_hours=args.max_hours, amp=use_amp, delivery_samples=DELIVERY,
+                  target_jitter_deg=args.target_jitter_deg,
+                  target_azimuths_deg=train_sampler.target_choices,
                   size=SMOKE if args.smoke else VARIANTS[args.variant]["size"],
                   reference_taps=None if reference is None else int(reference.shape[-1]),
                   parameters=count_parameters(model), receptive_s=receptive_seconds(model),
@@ -103,7 +108,8 @@ def train(args) -> None:
                   torch=torch.__version__)
     if last.exists():
         ckpt = torch.load(last, map_location=device, weights_only=False)
-        if ckpt["config"]["variant"] != args.variant or ckpt["config"]["smoke"] != args.smoke:
+        if (ckpt["config"]["variant"] != args.variant or ckpt["config"]["smoke"] != args.smoke
+                or ckpt["config"].get("target_jitter_deg", 0.0) != args.target_jitter_deg):
             raise ValueError("checkpoint belongs to another configuration")
         model.load_state_dict(ckpt["model"]); opt.load_state_dict(ckpt["opt"])
         sched.load_state_dict(ckpt["sched"]); scaler.load_state_dict(ckpt["scaler"])
@@ -202,6 +208,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--validation-run-manifest", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--max-hours", type=float, default=6.0)
+    p.add_argument("--target-jitter-deg", type=float, default=0.0,
+                   help="train with the target at a random measured azimuth within +-this (model still assumes 0)")
     p.add_argument("--margin-s", type=float, default=600.0, help="stop this early before the hard cap")
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--lr", type=float, default=1e-3)

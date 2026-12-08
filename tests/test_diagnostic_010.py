@@ -151,3 +151,39 @@ def test_benefit_uses_frozen_unproc_when_recorded_and_fresh_otherwise(tmp_path):
     assert {round(r["B"], 9) for r in rows if r["case_id"] == "b"} == {0.1}
     with pytest.raises(ValueError):
         ev.with_benefit(scored[:-1], tmp_path)
+
+
+def _fake_sampler(monkeypatch, jitter):
+    from pathlib import Path
+
+    from aar_pilot import tasnet_data as td
+
+    monkeypatch.setattr(td, "speech_files", lambda ears, speakers: [Path(s) / "x.wav" for s in speakers])
+    monkeypatch.setattr(td.SceneSampler, "_excerpt",
+                        lambda self, rng, spk: rng.normal(size=self.n))
+    rng = np.random.default_rng(3)
+    hrirs = {float(a): [rng.normal(size=16), rng.normal(size=16)] for a in range(-178, 181, 2)}
+    return td.SceneSampler(Path("ears"), ["p1", "p2", "p3"], hrirs, 7, segment_s=0.05,
+                           target_jitter_deg=jitter)
+
+
+def test_target_jitter_changes_only_the_target_direction(monkeypatch):
+    plain, jit = _fake_sampler(monkeypatch, 0.0), _fake_sampler(monkeypatch, 4.0)
+    assert plain.target_choices == [0.0] and jit.target_choices == [-4.0, -2.0, 0.0, 2.0, 4.0]
+    seen = set()
+    for i in range(40):
+        mp, tp, meta_p = plain.scene(i)
+        mj, tj, meta_j = jit.scene(i)
+        seen.add(meta_j["target_azimuth_deg"])
+        assert meta_p["target_azimuth_deg"] == 0.0
+        assert {k: v for k, v in meta_p.items() if k != "target_azimuth_deg"} == \
+            {k: v for k, v in meta_j.items() if k != "target_azimuth_deg"}
+        assert np.allclose(mp - tp, mj - tj, rtol=0, atol=1e-5)  # interferer image untouched (float32 sum)
+        if meta_j["target_azimuth_deg"] == 0.0:
+            assert np.array_equal(tp, tj)
+    assert seen == {-4.0, -2.0, 0.0, 2.0, 4.0}
+
+
+def test_target_jitter_must_stay_inside_the_interferer_exclusion(monkeypatch):
+    with pytest.raises(ValueError):
+        _fake_sampler(monkeypatch, 10.0)

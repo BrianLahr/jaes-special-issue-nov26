@@ -11,7 +11,7 @@ param(
     [string]$Py = "",
     [string[]]$Nets = @("SMALL-RAW", "SMALL-RAW-JIT4", "NET-RAW"),
     [int]$Workers = 0,
-    [double]$NetRawMinVramGB = 7.8,   # a NET-RAW usou 7,2 GB na RTX 3060 com batch 8
+    [double]$NetRawMinVramGB = 5.5,   # a NET-RAW reservou 7,2 GB na 3060 (batch 8); com 6 GB tenta e pula se der OOM
     [string]$Cache = "C:\datasets\ears-npy",   # "" desliga o cache
     [switch]$DryRun                    # confere tudo e mostra os comandos, sem instalar nem treinar
 )
@@ -83,7 +83,7 @@ foreach ($net in $Nets) {
     $sumf = Join-Path $dir "train_summary.json"
     if ((Test-Path $sumf) -and ((Get-Content $sumf -Raw | ConvertFrom-Json).state.epoch -eq $Epochs)) { Say "$net ja tem $Epochs epocas: pulando"; continue }
     if ($net -eq "NET-RAW" -and $vram -lt $NetRawMinVramGB) {
-        Say "PULANDO NET-RAW: a GPU tem $vram GB e ela precisa de ~7,2 GB com batch 8 (diminuir o batch mudaria o treino). Ela roda na RTX."
+        Say "PULANDO NET-RAW: a GPU tem $vram GB (< $NetRawMinVramGB). Ela roda na RTX."
         continue
     }
     $targs = @((Join-Path $Repo "aar_pilot\train_tasnet.py"), "--variant", $s.variant,
@@ -100,8 +100,17 @@ foreach ($net in $Nets) {
         Copy-Item (Join-Path $Init "$net\*") $dir
     }
     $t0 = Get-Date
-    & $VPy @targs
-    if ($LASTEXITCODE -ne 0) { throw "$net terminou com erro $LASTEXITCODE (rode o script de novo para retomar)" }
+    $logf = Join-Path $dir "train_laptop.out"
+    $ErrorActionPreference = "Continue"
+    & $VPy @targs 2>&1 | Tee-Object -FilePath $logf -Append
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($code -ne 0) {
+        if ($net -eq "NET-RAW" -and (Select-String -Path $logf -Pattern "out of memory" -Quiet)) {
+            Say "NET-RAW nao coube na VRAM (OOM) com batch 8: pulando; ela roda na RTX"; continue
+        }
+        throw "$net terminou com erro $code (veja $logf; rode o script de novo para retomar)"
+    }
     $summary = Get-Content $sumf -Raw | ConvertFrom-Json
     if ($summary.state.epoch -ne $Epochs) { throw "$net parou na epoca $($summary.state.epoch)" }
     $steps = Import-Csv (Join-Path $dir "log.csv") | Select-Object -Last 5

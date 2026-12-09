@@ -6,7 +6,7 @@
 |---|---|
 | SMALL-RAW | da época 58 até a 60 |
 | SMALL-RAW-JIT4 | da época 26 até a 60 |
-| NET-RAW | da época 42 até a 60, só se a GPU tiver ≥ 7,8 GB de VRAM; senão o script pula e ela roda na RTX |
+| NET-RAW | da época 42 até a 60, por último: com 6 GB o script tenta e, se der falta de memória (OOM), pula e ela roda na RTX |
 
 Na RTX rodam as três redes L16 e, depois, a inferência e o escore de todas.
 

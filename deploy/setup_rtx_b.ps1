@@ -46,7 +46,7 @@ $M = "$MbstoiVenv\Scripts\python.exe"
 & $M -c "import clarity,numba;print('pyclarity ok, numba',numba.__version__)"
 
 # 5. venv da fila (so biblioteca padrao)
-if ($NoQueue) { Say "pronto (sem fila). Treine direto com tools	rain_and_push.py."; exit 0 }
+if ($NoQueue) { Say "pronto (sem fila). Treine direto com tools/train_and_push.py."; exit 0 }
 if (-not (Test-Path "$Queue\gpuqueue.py")) { throw "copie antes o GpuQueue (codigo, sem data\) para $Queue" }
 if (-not (Test-Path "$Queue\.venv\Scripts\python.exe")) { Say "criando $Queue\.venv"; & $Py -m venv "$Queue\.venv" }
 & "$Queue\.venv\Scripts\python.exe" "$Queue\gpuqueue.py" status

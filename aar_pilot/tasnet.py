@@ -33,6 +33,12 @@ FS = 44100
 WIN = 64          # encoder window L (1.45 ms)
 STRIDE = 32       # encoder hop S (0.73 ms)
 DELIVERY = (WIN - STRIDE) + STRIDE + STRIDE   # 96 samples = 2.18 ms
+
+
+def delivery_samples(win: int, stride: int) -> int:
+    """WOLA shift + block collection + one compute hop: 96 for 64/32, 24 for 16/8."""
+    return (win - stride) + stride + stride
+
 SPATIAL_WIN = 1024  # 23.2 ms past-only STFT for IPD/ILD
 
 
@@ -105,8 +111,16 @@ def _spatial_features(x, window, frames):
 
 class MIMOTasNet(nn.Module):
     def __init__(self, spatial: bool, n_basis: int = 256, bottleneck: int = 128, hidden: int = 256,
-                 kernel: int = 3, blocks: int = 9, repeats: int = 3, reference: torch.Tensor | None = None):
+                 kernel: int = 3, blocks: int = 9, repeats: int = 3, reference: torch.Tensor | None = None,
+                 win: int = WIN, stride: int = STRIDE):
         super().__init__()
+        if win % stride or win < stride:
+            raise ValueError("win must be a positive multiple of stride")
+        if spatial and (win, stride) != (WIN, STRIDE):
+            raise ValueError("the spatial-feature variant is defined for the 64/32 encoder only")
+        # diagnostic-013: encoder window/hop are per-model (64/32 = 2.18 ms delivery; 16/8 = 0.54 ms)
+        self.win, self.stride = int(win), int(stride)
+        self.delivery = delivery_samples(self.win, self.stride)
         self.spatial = spatial
         self.use_reference = reference is not None
         if self.use_reference:
@@ -115,9 +129,10 @@ class MIMOTasNet(nn.Module):
                 raise ValueError("reference must be a (2, K) HRIR pair or (M, 2, K) pairs")
             self.register_buffer("reference", reference.detach().clone().float())  # saved in state_dict
             n_ref = 1 if reference.ndim == 2 else reference.shape[0]
-            self.ref_encoder = nn.Conv1d(n_ref, n_basis, WIN, stride=STRIDE, bias=False)
-        self.encoders = nn.ModuleList(nn.Conv1d(1, n_basis, WIN, stride=STRIDE, bias=False) for _ in range(2))
-        self.decoders = nn.ModuleList(nn.ConvTranspose1d(n_basis, 1, WIN, stride=STRIDE, bias=False)
+            self.ref_encoder = nn.Conv1d(n_ref, n_basis, self.win, stride=self.stride, bias=False)
+        self.encoders = nn.ModuleList(nn.Conv1d(1, n_basis, self.win, stride=self.stride, bias=False)
+                                      for _ in range(2))
+        self.decoders = nn.ModuleList(nn.ConvTranspose1d(n_basis, 1, self.win, stride=self.stride, bias=False)
                                       for _ in range(2))
         features = (3 if self.use_reference else 2) * n_basis + (3 * (SPATIAL_WIN // 2 + 1) if spatial else 0)
         self.register_buffer("window", torch.hann_window(SPATIAL_WIN, periodic=True), persistent=False)
@@ -133,15 +148,15 @@ class MIMOTasNet(nn.Module):
         """x: (B, 2, N) mixture, N a multiple of STRIDE. Returns the decoder output z
         (B, 2, N) aligned with the input clock (contains up to WIN-1 samples of lookahead;
         use ``deliver`` for the causal delivered stream)."""
-        n = x.shape[-1]
-        if n % STRIDE:
-            raise ValueError("input length must be a multiple of STRIDE")
-        frames = n // STRIDE
-        padded = nn.functional.pad(x, (WIN - STRIDE, 0))
+        n, win, stride = x.shape[-1], self.win, self.stride
+        if n % stride:
+            raise ValueError("input length must be a multiple of the encoder stride")
+        frames = n // stride
+        padded = nn.functional.pad(x, (win - stride, 0))
         enc = [torch.relu(e(padded[:, i:i + 1]))[..., :frames] for i, e in enumerate(self.encoders)]
         feats = list(enc)
         if self.use_reference:
-            u = nn.functional.pad(blocking_reference(x, self.reference), (WIN - STRIDE, 0)).to(padded.dtype)
+            u = nn.functional.pad(blocking_reference(x, self.reference), (win - stride, 0)).to(padded.dtype)
             feats.append(torch.relu(self.ref_encoder(u))[..., :frames])
         if self.spatial:
             feats.append(spatial_features(x, self.window, frames))
@@ -151,13 +166,13 @@ class MIMOTasNet(nn.Module):
             y, s = block(y)
             skip = skip + s
         masks = torch.sigmoid(self.mask(skip)).chunk(2, dim=1)
-        out = [d(m * e)[..., WIN - STRIDE:WIN - STRIDE + n] for d, m, e in zip(self.decoders, masks, enc)]
+        out = [d(m * e)[..., win - stride:win - stride + n] for d, m, e in zip(self.decoders, masks, enc)]
         return torch.cat(out, dim=1)
 
     def deliver(self, x: torch.Tensor) -> torch.Tensor:
         """Delivered stream on the direct clock: z delayed by DELIVERY samples."""
         z = self.forward(x)
-        return nn.functional.pad(z, (DELIVERY, 0))[..., :x.shape[-1]]
+        return nn.functional.pad(z, (self.delivery, 0))[..., :x.shape[-1]]
 
 
 def snr_loss(estimate: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
@@ -173,7 +188,7 @@ def count_parameters(model: nn.Module) -> int:
 
 
 def receptive_seconds(model: MIMOTasNet) -> float:
-    return model.receptive_frames * STRIDE / FS
+    return model.receptive_frames * model.stride / FS
 
 
 # Model sizes. FULL = diagnostic-008; SMALL = diagnostic-010 (frozen in its pre-registration).
@@ -191,13 +206,14 @@ MULTI_NULL_DEG = (-4.0, -2.0, 0.0, 2.0, 4.0)
 
 
 def build_model(variant: str, size_override: dict | None = None,
-                reference: torch.Tensor | None = None) -> MIMOTasNet:
+                reference: torch.Tensor | None = None, win: int = WIN, stride: int = STRIDE) -> MIMOTasNet:
     """Model for a named variant; ``reference`` (look-direction HRIR pair) only for *-ref."""
     spec = VARIANTS[variant]
     if spec["reference"] != (reference is not None):
         raise ValueError(f"variant {variant} {'needs' if spec['reference'] else 'takes no'} reference HRIRs")
-    return MIMOTasNet(spec["spatial"], **(size_override or spec["size"]), reference=reference)
+    return MIMOTasNet(spec["spatial"], **(size_override or spec["size"]), reference=reference,
+                      win=win, stride=stride)
 
 
 __all__ = ["MIMOTasNet", "build_model", "blocking_reference", "VARIANTS", "MULTI_NULL_DEG", "FULL", "SMALL", "snr_loss", "FS", "WIN", "STRIDE", "DELIVERY", "SPATIAL_WIN",
-           "count_parameters", "receptive_seconds", "math"]
+           "count_parameters", "receptive_seconds", "delivery_samples", "math"]

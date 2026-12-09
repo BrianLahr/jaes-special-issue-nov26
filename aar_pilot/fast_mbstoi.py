@@ -13,6 +13,7 @@ Only floating-point summation order changes; the result matches the reference to
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
@@ -29,7 +30,54 @@ def _windows(v: np.ndarray, n: int) -> np.ndarray:
     return w - w.mean(axis=1, keepdims=True)
 
 
-def _ec_band(xl, xr, yl, yr, n_frames, wc, taus, gammas, epsexp, sigma_delta, sigma_epsilon):
+_NUMBA_SEARCH = None
+
+
+def _numba_search():
+    """JIT-compiled (frames x taus x gammas) EC search, one frame per thread (diagnostic-013).
+
+    Same expressions in the same order as ``grid``/``point`` below and the same first-maximum
+    rule as numpy's argmax, so it returns bit-identical results (rows with a zero |exx*eyy|
+    are flagged bad and their argmax is never used)."""
+    global _NUMBA_SEARCH
+    if _NUMBA_SEARCH is None:
+        import numba
+
+        # one thread per process by default (scoring jobs already run one process per core);
+        # AAR_NUMBA_PARALLEL=1 spreads the frames of one call over all threads instead
+        @numba.njit(parallel=os.environ.get("AAR_NUMBA_PARALLEL") == "1", cache=True)
+        def search(fx, ax, bx, cx, fy, ay, by, cy, k1, k2):
+            J, T, G = ax.shape[0], k1.shape[0], k1.shape[1]
+            t_sel = np.zeros(J, np.int64)
+            g_sel = np.zeros(J, np.int64)
+            pmax = np.zeros(J)
+            bad = np.zeros(J, np.bool_)
+            for j in numba.prange(J):
+                best_g, best_v, best_t, zero = 0, -np.inf, 0, False
+                for g in range(G):
+                    bt, bv, mn = 0, -np.inf, np.inf
+                    for t in range(T):
+                        exx = ((ax[j, t] * k1[t, g] + bx[j, t] * k2[t, g]) + fx[j, g]) + cx[j, t]
+                        eyy = ((ay[j, t] * k1[t, g] + by[j, t] * k2[t, g]) + fy[j, g]) + cy[j, t]
+                        prod = abs(exx * eyy)
+                        if prod < mn:
+                            mn = prod
+                        if eyy != 0.0:
+                            v = exx / eyy
+                            if t == 0 or v > bv:
+                                bt, bv = t, v
+                    if mn == 0.0:
+                        zero = True
+                    if g == 0 or bv > best_v:
+                        best_g, best_v, best_t = g, bv, bt
+                t_sel[j], g_sel[j], pmax[j], bad[j] = best_t, best_g, best_v, zero
+            return t_sel, g_sel, pmax, bad
+        _NUMBA_SEARCH = search
+    return _NUMBA_SEARCH
+
+
+def _ec_band(xl, xr, yl, yr, n_frames, wc, taus, gammas, epsexp, sigma_delta, sigma_epsilon,
+             engine: str = "numpy"):
     """EC stage for one band, all frames. Returns (d, p_ec_max) of length J."""
     n_taus, n_gammas = taus.size, gammas.size
     # per-column energies / cross terms (summed over the band's bins, as the reference)
@@ -83,6 +131,13 @@ def _ec_band(xl, xr, yl, yr, n_frames, wc, taus, gammas, epsexp, sigma_delta, si
     pxx = parts(Lx, Lx, Rx, Rx, Px, Px, Px, Px, Px, Px)
     pyy = parts(Ly, Ly, Ry, Ry, Py, Py, Py, Py, Py, Py)
     J = Lx.shape[0]
+    if engine == "numba":
+        t_sel, g_sel, pmax, bad = _numba_search()(*pxx, *pyy, k1, k2)
+        rows = np.arange(J)
+        vxx, vyy = point(pxx, rows, t_sel, g_sel), point(pyy, rows, t_sel, g_sel)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            dd = point(pxy, rows, t_sel, g_sel) / np.sqrt(vxx * vyy)
+        return np.where(bad, -1.0, dd), np.where(bad, 0.0, pmax)
     d = np.empty(J)
     p = np.zeros(J)
     for s in range(0, J, CHUNK):
@@ -115,7 +170,7 @@ def mbstoi_fast(left_ear_clean, right_ear_clean, left_ear_noisy, right_ear_noisy
                 dyn_range: int = 40, tau_min: float = -0.001, tau_max: float = 0.001,
                 gamma_min: int = -20, gamma_max: int = 20, sigma_delta_0: float = 65e-6,
                 sigma_epsilon_0: float = 1.5, alpha_0_db: int = 13, tau_0: float = 1.6e-3,
-                level_shift_deviation: float = 1.6) -> float:
+                level_shift_deviation: float = 1.6, engine: str = "numpy") -> float:
     n_taus = math.ceil(100 / gridcoarseness)
     n_gammas = math.ceil(40 / gridcoarseness)
     sigs = [np.asarray(s).flatten() for s in (left_ear_clean, right_ear_clean, left_ear_noisy, right_ear_noisy)]
@@ -144,7 +199,7 @@ def mbstoi_fast(left_ear_clean, right_ear_clean, left_ear_noisy, right_ear_noisy
     for i in range(n_third_octave_bands):
         b = slice(int(edges[i, 0] - 1), int(edges[i, 1]))
         d_ec[i], p_ec[i] = _ec_band(XL[b], XR[b], YL[b], YR[b], n_frames, cf[i], taus, gammas,
-                                    epsexp, sigma_delta, sigma_epsilon)
+                                    epsexp, sigma_delta, sigma_epsilon, engine)
 
     # better ear (reference loops m in range(n_frames, T): the last of the J columns stays 0)
     env = [obm @ (np.abs(S) ** 2) for S in (XL, XR, YL, YR)]  # (bands, T)

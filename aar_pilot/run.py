@@ -180,11 +180,12 @@ def score(reference: np.ndarray, waveform: np.ndarray) -> float:
         raise ValueError("MBSTOI inputs must share the full finite binaural scoring interval")
     from aar_pilot import mbstoi_select
 
-    if mbstoi_select.current() == "fast":
+    impl = mbstoi_select.current()
+    if impl in ("fast", "numba"):
         from aar_pilot.fast_mbstoi import mbstoi_fast
 
         value = mbstoi_fast(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
-                            SOFA_RATE, 1)
+                            SOFA_RATE, 1, engine="numba" if impl == "numba" else "numpy")
     else:
         value = mbstoi_score(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
                              SOFA_RATE, 1)

@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-CHOICES = ("reference", "fast")
+CHOICES = ("reference", "fast", "numba")
 ENV = "AAR_MBSTOI"
 
 
@@ -33,12 +33,16 @@ def current() -> str:
 def info() -> dict:
     impl = current()
     out = dict(mbstoi_implementation=impl)
-    if impl == "fast":
+    if impl in ("fast", "numba"):  # numba = fast_mbstoi with its EC search JIT-compiled (identical)
         path = Path(__file__).with_name("fast_mbstoi.py")
         out["fast_mbstoi_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if impl == "numba":
+        from importlib.metadata import version
+        out["numba_version"] = version("numba")
     return out
 
 
 def add_argument(parser) -> None:
     parser.add_argument("--mbstoi", choices=CHOICES, default="reference",
-                        help="MBSTOI implementation: pyclarity reference (default) or vectorised fast")
+                        help="MBSTOI implementation: pyclarity reference (default), vectorised fast, or fast "
+                             "with the EC search in Numba (numba)")

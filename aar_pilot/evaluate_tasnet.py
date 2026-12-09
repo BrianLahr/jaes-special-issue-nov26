@@ -109,8 +109,10 @@ def load_model(checkpoint: Path, device):
 
     package = torch.load(checkpoint, map_location=device, weights_only=False)
     config = package["config"]
-    if config["delivery_samples"] != DELIVERY:
-        raise ValueError("checkpoint delivery delay differs from the declared 96 samples")
+    from aar_pilot.tasnet import delivery_samples
+    win, stride = int(config.get("win", 64)), int(config.get("stride", 32))
+    if config["delivery_samples"] != delivery_samples(win, stride):
+        raise ValueError("checkpoint delivery delay differs from its encoder window/hop")
     variant = config["variant"]
     size = config.get("size") or (SMOKE if config["smoke"] else VARIANTS[variant]["size"])
     reference = None
@@ -118,14 +120,13 @@ def load_model(checkpoint: Path, device):
         dirs = config.get("reference_directions_deg") or [0.0]
         shape = (2,) if variant != "small-refmulti" else (len(dirs), 2)
         reference = torch.zeros(*shape, int(config["reference_taps"]))
-    model = build_model(variant, size, reference)
+    model = build_model(variant, size, reference, win=win, stride=stride)
     model.load_state_dict(package["model"])  # strict: includes the saved reference HRIRs
     return model.to(device).eval(), package
 
 
 def infer(args) -> None:
     import torch
-    from aar_pilot.tasnet import STRIDE
 
     run = args.run.resolve()
     manifest = read_json(run / "manifest.json")
@@ -141,6 +142,7 @@ def infer(args) -> None:
         raise ValueError("expected the frozen 18-case validation grid")
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     model, package = load_model(args.checkpoint, device)
+    STRIDE, DELIVERY = model.stride, model.delivery  # 32/96 (64/32 encoder) or 8/24 (16/8)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = []
@@ -231,7 +233,7 @@ def _score(item: dict) -> dict:
     if item["condition"] == "UNPROC":
         q = score(d["a"], d["direct"])
     else:
-        stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], DELIVERY), ORACLE0_A=d["a"])[item["condition"]]
+        stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], item.get("delivery", DELIVERY)), ORACLE0_A=d["a"])[item["condition"]]
         q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
     return {k: v for k, v in item.items() if k not in ("run", "inference")} | dict(
         Q=float(q), seconds=perf_counter() - started)
@@ -268,7 +270,8 @@ def score_stage(args) -> None:
         raise ValueError("frozen run changed since inference")
     cases = {c["case_id"]: c for c in read_json(run / "manifest.json")["cases"]}
     base = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
-                 estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"]) for r in meta["rows"]]
+                 estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"],
+                 delivery=int(meta.get("delivery_samples", DELIVERY))) for r in meta["rows"]]
     items = ([b | dict(condition="UNPROC", **{"lambda": 0.0}) for b in base]
              + [b | dict(condition=c, **{"lambda": lam}) for b in base for c in CONDITIONS for lam in LAMBDAS])
     out = args.output.resolve()
@@ -286,7 +289,7 @@ def score_stage(args) -> None:
         definition=__doc__, inference_manifest_sha256=sha256(inference / "manifest.json"),
         run_kind=meta.get("run_kind"), target_offset_deg=meta.get("target_offset_deg", 0.0),
         unproc=unproc, unproc_rescore_minus_frozen=unproc_check, **mbstoi_select.info(),
-        lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=DELIVERY,
+        lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=int(meta.get("delivery_samples", DELIVERY)),
         wall_seconds=perf_counter() - started, rows=rows))
     for lam in LAMBDAS:
         b = {c: np.mean([r["B"] for r in rows if r["condition"] == c and r["lambda"] == lam])

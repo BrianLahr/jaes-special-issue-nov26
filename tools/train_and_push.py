@@ -37,12 +37,18 @@ def main():
     p.add_argument("--workers", type=int, default=max(2, min(20, (os.cpu_count() or 4) - 4)))
     p.add_argument("--grad-checkpoint", action="store_true")
     p.add_argument("--no-push", action="store_true")
+    p.add_argument("--init-from", type=Path, default=None,
+                   help="resume source (last.pt, best.pt, log.csv, config.json), copied once if --output has no last.pt")
     a = p.parse_args()
 
     cfg = json.loads((REPO / "runs" / "diagnostic-013" / "final_nets.json").read_text())
     net = {n["name"]: n for n in cfg["nets"]}[a.net]
     epochs = cfg["epochs"]
     a.output.mkdir(parents=True, exist_ok=True)
+    if a.init_from and not (a.output / "last.pt").exists():
+        for name in ("last.pt", "best.pt", "log.csv", "config.json"):
+            shutil.copy2(a.init_from / name, a.output / name)
+        print(f"resuming from {a.init_from}", flush=True)
     summary = a.output / "train_summary.json"
     done = summary.exists() and json.loads(summary.read_text())["state"]["epoch"] == epochs
     t0 = time.time()

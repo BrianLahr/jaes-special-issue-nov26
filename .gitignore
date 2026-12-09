@@ -29,3 +29,6 @@ runs/validation-lowlat-64/scenes/*/*/timeline.json
 
 # diagnostic-005 runs (64/32 with safeguard/calibration variants): timelines stay on the RTX
 runs/validation-lowlat-64-*/scenes/*/*/timeline.json
+
+.venv-laptop/
+runs/diagnostic-013/laptop/*/epoch_*.pt

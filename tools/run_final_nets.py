@@ -44,8 +44,9 @@ def chain(net: dict, cfg: dict, failures: list):
         if net.get("resume_from") and not out.exists():
             src = Path(net["resume_from"])
             out.mkdir(parents=True)
-            for name in ("last.pt", "best.pt", "log.csv", "config.json"):
-                shutil.copy2(src / name, out / name)
+            for name in ("last.pt", "best.pt", "log.csv", "config.json", "train_summary.json"):
+                if (src / name).exists():
+                    shutil.copy2(src / name, out / name)
         out.mkdir(parents=True, exist_ok=True)
         chain_log = out / "chain.log"
         log(chain_log, f"start {net['name']}")
@@ -53,7 +54,11 @@ def chain(net: dict, cfg: dict, failures: list):
                  *cfg["data_args"], "--output", str(out), "--win", str(net["win"]), "--stride", str(net["stride"]),
                  "--target-jitter-deg", str(net.get("jitter_deg", 0.0)), "--max-epochs", str(cfg["epochs"]),
                  "--no-early-stop", "--max-hours", "0", "--workers", str(cfg["loader_workers"])]
-        run(train, chain_log, out / "train.out")
+        done = out / "train_summary.json"
+        if done.exists() and json.loads(done.read_text())["state"]["epoch"] == cfg["epochs"]:
+            log(chain_log, "already trained (e.g. on the laptop): inference and scoring only")
+        else:
+            run(train, chain_log, out / "train.out")
         summary = json.loads((out / "train_summary.json").read_text())
         if summary["state"]["epoch"] != cfg["epochs"]:
             raise RuntimeError(f"trained {summary['state']['epoch']} epochs, expected {cfg['epochs']}")

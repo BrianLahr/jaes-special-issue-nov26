@@ -1,0 +1,22 @@
+{
+ "separators": [
+  {
+   "batch": 0,
+   "delay": 768,
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/validation-002",
+   "manifest_sha256": "a03c57856019e5e1600c3ea80c90debe19b486be17391a693ac5b71f0eb998c3",
+   "lambda_scores": "runs/diagnostic-003/D768/scores.json"
+  },
+  {
+   "batch": 1,
+   "delay": 96,
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-011/b1-n64",
+   "manifest_sha256": "9f5ee6df473fd83f6a469e637d96fe79f37297e6b40729ac761a5b27f9470891",
+   "lambda_scores": "runs/diagnostic-011/rtx/lambda/b1/D96/scores.json"
+  }
+ ],
+ "nets": {
+  "root": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-010",
+  "scores": "runs/diagnostic-010/scores/{net}-d{offset}-scores/scores.json"
+ }
+}

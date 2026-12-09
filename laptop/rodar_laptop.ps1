@@ -86,10 +86,6 @@ foreach ($net in $Nets) {
         Say "PULANDO NET-RAW: a GPU tem $vram GB e ela precisa de ~7,2 GB com batch 8 (diminuir o batch mudaria o treino). Ela roda na RTX."
         continue
     }
-    if (-not (Test-Path (Join-Path $dir "last.pt"))) {
-        New-Item -ItemType Directory -Force $dir | Out-Null
-        Copy-Item (Join-Path $Init "$net\*") $dir
-    }
     $targs = @((Join-Path $Repo "aar_pilot\train_tasnet.py"), "--variant", $s.variant,
         "--ears", $EarsRoot, "--sofa", $Sofa,
         "--scenes-manifest", (Join-Path $Init "meta\scenes.json"),
@@ -99,6 +95,10 @@ foreach ($net in $Nets) {
     if ($Cache) { $targs += @("--ears-cache", $Cache) }
     Say "$net : $VPy $($targs -join ' ')"
     if ($DryRun) { continue }
+    if (-not (Test-Path (Join-Path $dir "last.pt"))) {
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Copy-Item (Join-Path $Init "$net\*") $dir
+    }
     $t0 = Get-Date
     & $VPy @targs
     if ($LASTEXITCODE -ne 0) { throw "$net terminou com erro $LASTEXITCODE (rode o script de novo para retomar)" }
@@ -110,7 +110,7 @@ foreach ($net in $Nets) {
        step_s_last5 = @($steps | ForEach-Object { [double]$_.step_s }) } |
         ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $dir "laptop_run.json")
     Push-Location $Repo
-    git add -- "$dir\best.pt" "$dir\last.pt" "$dir\log.csv" "$dir\config.json" "$dir\train_summary.json" "$dir\laptop_run.json"
+    git add -f -- "$dir\best.pt" "$dir\last.pt" "$dir\log.csv" "$dir\config.json" "$dir\train_summary.json" "$dir\laptop_run.json"
     git commit -m "diagnostic-013 laptop: $net trained to $Epochs epochs on $gpuName"
     git push origin HEAD:exp/diagnostic-013-laptop
     Pop-Location

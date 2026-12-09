@@ -11,7 +11,7 @@ param(
     [string]$Py = "",
     [string[]]$Nets = @("SMALL-RAW", "SMALL-RAW-JIT4", "NET-RAW"),
     [int]$Workers = 0,
-    [double]$NetRawMinVramGB = 5.5,   # a NET-RAW reservou 7,2 GB na 3060 (batch 8); com 6 GB tenta e pula se der OOM
+    [double]$NetRawMinVramGB = 7.8,   # abaixo disso a NET-RAW (7,2 GB na 3060, lote 8) treina com --grad-checkpoint
     [string]$Cache = "C:\datasets\ears-npy",   # "" desliga o cache
     [switch]$DryRun                    # confere tudo e mostra os comandos, sem instalar nem treinar
 )
@@ -82,10 +82,6 @@ foreach ($net in $Nets) {
     $dir = Join-Path $Out $net
     $sumf = Join-Path $dir "train_summary.json"
     if ((Test-Path $sumf) -and ((Get-Content $sumf -Raw | ConvertFrom-Json).state.epoch -eq $Epochs)) { Say "$net ja tem $Epochs epocas: pulando"; continue }
-    if ($net -eq "NET-RAW" -and $vram -lt $NetRawMinVramGB) {
-        Say "PULANDO NET-RAW: a GPU tem $vram GB (< $NetRawMinVramGB). Ela roda na RTX."
-        continue
-    }
     $targs = @((Join-Path $Repo "aar_pilot\train_tasnet.py"), "--variant", $s.variant,
         "--ears", $EarsRoot, "--sofa", $Sofa,
         "--scenes-manifest", (Join-Path $Init "meta\scenes.json"),
@@ -93,6 +89,10 @@ foreach ($net in $Nets) {
         "--output", $dir, "--target-jitter-deg", $s.jitter, "--max-epochs", "$Epochs",
         "--no-early-stop", "--max-hours", "0", "--workers", "$Workers")
     if ($Cache) { $targs += @("--ears-cache", $Cache) }
+    if ($net -eq "NET-RAW" -and $vram -lt $NetRawMinVramGB) {
+        Say "NET-RAW com --grad-checkpoint (GPU com $vram GB): mesmo lote 8, mesma matematica, menos VRAM, ~30% mais lenta"
+        $targs += "--grad-checkpoint"
+    }
     Say "$net : $VPy $($targs -join ' ')"
     if ($DryRun) { continue }
     if (-not (Test-Path (Join-Path $dir "last.pt"))) {
@@ -107,7 +107,7 @@ foreach ($net in $Nets) {
     $ErrorActionPreference = "Stop"
     if ($code -ne 0) {
         if ($net -eq "NET-RAW" -and (Select-String -Path $logf -Pattern "out of memory" -Quiet)) {
-            Say "NET-RAW nao coube na VRAM (OOM) com batch 8: pulando; ela roda na RTX"; continue
+            Say "NET-RAW nao coube na VRAM (OOM) mesmo com --grad-checkpoint: pulando; avise o Claude"; continue
         }
         throw "$net terminou com erro $code (veja $logf; rode o script de novo para retomar)"
     }

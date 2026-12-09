@@ -6,9 +6,9 @@
 |---|---|
 | SMALL-RAW | da época 58 até a 60 |
 | SMALL-RAW-JIT4 | da época 26 até a 60 |
-| NET-RAW | da época 42 até a 60, por último: com 6 GB o script tenta e, se der falta de memória (OOM), pula e ela roda na RTX |
+| NET-RAW | da época 42 até a 60, por último. Com 6 GB de VRAM ela usa `--grad-checkpoint`: mesmo lote 8 e mesma matemática (testado: perdas e gradientes idênticos), menos memória, ~30% mais lenta |
 
-Na RTX rodam as três redes L16 e, depois, a inferência e o escore de todas.
+Na RTX rodam só as três redes L16 (em série) e, depois, a inferência e o escore de todas.
 
 ## 1. Dados (HD externo)
 

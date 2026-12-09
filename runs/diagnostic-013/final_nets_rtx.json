@@ -42,14 +42,14 @@
  ],
  "nets": [
   {
-   "name": "SMALL-RAW-L16",
-   "variant": "small-raw",
+   "name": "SMALL-REF-L16",
+   "variant": "small-ref",
    "win": 16,
    "stride": 8
   },
   {
-   "name": "SMALL-REF-L16",
-   "variant": "small-ref",
+   "name": "SMALL-RAW-L16",
+   "variant": "small-raw",
    "win": 16,
    "stride": 8
   },
@@ -59,13 +59,6 @@
    "win": 16,
    "stride": 8,
    "jitter_deg": 4.0
-  },
-  {
-   "name": "NET-RAW",
-   "variant": "raw",
-   "win": 64,
-   "stride": 32,
-   "resume_from": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-008/raw"
   }
  ]
 }

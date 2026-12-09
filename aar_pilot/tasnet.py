@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 
 import torch
+import torch.utils.checkpoint
 from torch import nn
 
 FS = 44100
@@ -142,6 +143,8 @@ class MIMOTasNet(nn.Module):
                                  for _ in range(repeats) for b in range(blocks))
         self.mask = nn.Sequential(nn.PReLU(), nn.Conv1d(bottleneck, 2 * n_basis, 1))
         self.n_basis = n_basis
+        # Activation checkpointing of the TCN blocks (memory only: identical forward/backward math)
+        self.grad_checkpoint = False
         self.receptive_frames = 1 + (kernel - 1) * (2 ** blocks - 1) * repeats
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -162,8 +165,12 @@ class MIMOTasNet(nn.Module):
             feats.append(spatial_features(x, self.window, frames))
         y = self.bottleneck(self.norm(torch.cat(feats, dim=1)))
         skip = 0
+        ckpt = self.grad_checkpoint and self.training and torch.is_grad_enabled()
         for block in self.tcn:
-            y, s = block(y)
+            if ckpt:
+                y, s = torch.utils.checkpoint.checkpoint(block, y, use_reentrant=False)
+            else:
+                y, s = block(y)
             skip = skip + s
         masks = torch.sigmoid(self.mask(skip)).chunk(2, dim=1)
         out = [d(m * e)[..., win - stride:win - stride + n] for d, m, e in zip(self.decoders, masks, enc)]

@@ -102,6 +102,7 @@ def train(args) -> None:
     reference = look_direction_hrir(hrirs, null_dirs) if VARIANTS[args.variant]["reference"] else None
     model = build_model(args.variant, SMOKE if args.smoke else None, reference,
                         win=args.win, stride=args.stride).to(device)
+    model.grad_checkpoint = args.grad_checkpoint
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-5)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=3)
     use_amp = device.type == "cuda" and not args.no_amp
@@ -111,7 +112,7 @@ def train(args) -> None:
     config = dict(variant=args.variant, smoke=args.smoke, seed=SEED, batch=args.batch, lr=args.lr,
                   steps_per_epoch=args.steps_per_epoch, val_examples=args.val_examples,
                   max_hours=args.max_hours, amp=use_amp, delivery_samples=model.delivery,
-                  win=model.win, stride=model.stride, early_stop=not args.no_early_stop, compile=args.compile,
+                  win=model.win, stride=model.stride, early_stop=not args.no_early_stop, compile=args.compile, grad_checkpoint=args.grad_checkpoint,
                   target_jitter_deg=args.target_jitter_deg,
                   patience=args.patience, min_delta_db=args.min_delta_db,
                   target_azimuths_deg=train_sampler.target_choices,
@@ -251,6 +252,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--compile", action="store_true", help="torch.compile the training forward/backward")
     p.add_argument("--ears-cache", type=Path, default=None,
                    help="folder of EARS WAVs pre-decoded to .npy (same 48 kHz samples; tools/cache_ears.py)")
+    p.add_argument("--grad-checkpoint", action="store_true",
+                   help="activation checkpointing of the TCN blocks (less VRAM, same math, ~30%% slower)")
     p.add_argument("--win", type=int, default=64, help="encoder window L (samples)")
     p.add_argument("--stride", type=int, default=32, help="encoder hop S (samples)")
     p.add_argument("--workers", type=int, default=12)

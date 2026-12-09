@@ -55,6 +55,13 @@
    "stride": 32,
    "jitter_deg": 4.0,
    "resume_from": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-013-laptop/SMALL-RAW-JIT4"
+  },
+  {
+   "name": "NET-RAW",
+   "variant": "raw",
+   "win": 64,
+   "stride": 32,
+   "resume_from": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-013-laptop/NET-RAW"
   }
  ]
 }

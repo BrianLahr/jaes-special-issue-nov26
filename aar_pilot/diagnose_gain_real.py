@@ -11,7 +11,8 @@ The gains come from the pinned parent's ``gaussian_attention_gain``, the functio
 
 Two blocks, one job:
   separators  the frozen diagnostic-011 runs (27 dyads, 162 scenes) at D = 96/192/768:
-              UNPROC, ORACLE0, ORACLE_D, ORACLE_D_GATED (AUXIVA timeline gate), MASK, AUXIVA.
+              UNPROC, ORACLE0 (once per scene, D = 96 run), ORACLE_D, ORACLE_D_GATED (AUXIVA
+              timeline gate), MASK, AUXIVA.
   nets        the diagnostic-008/010 TasNet inferences on the 18-scene re-renders with the target
               offset delta = 0, 4, 10 deg: NET (s_hat_B = 0, as in the original), ORACLE_D_A, ORACLE0_A.
 
@@ -51,6 +52,7 @@ ONLY_G_DB = 20.0
 CONTROL_G_DB = 10.0
 TOLERANCE = 1e-12
 NET_DELIVERY = 96
+ORACLE0_DELAY = 96
 SEPARATOR_CONDITIONS = ("ORACLE0", "ORACLE_D", "ORACLE_D_GATED", "MASK", "AUXIVA")
 SEPARATOR_ONLY = ("ORACLE_D", "MASK", "AUXIVA")
 METHODS = ("MASK", "AUXIVA")
@@ -104,6 +106,11 @@ def compose(direct: np.ndarray, streams: list[np.ndarray | None], gains, only: b
 
 
 # ------------------------------------------------------------------ units
+def separator_conditions(delay: int) -> tuple[str, ...]:
+    """ORACLE0 does not depend on D: scored once per scene, in the D = 96 run (no duplicates)."""
+    return SEPARATOR_CONDITIONS if delay == ORACLE0_DELAY else SEPARATOR_CONDITIONS[1:]
+
+
 def separator_unit(unit: dict) -> list[dict]:
     """All scores of one (frozen run, scene)."""
     from aar_pilot.diagnose_lambda_real import load_case
@@ -127,7 +134,7 @@ def separator_unit(unit: dict) -> list[dict]:
     add("UNPROC", 0.0, False, (1.0, 1.0), data["direct"])
     for g_db in GAINS_DB:
         gains = law_gains(case, g_db)
-        for condition in SEPARATOR_CONDITIONS:
+        for condition in separator_conditions(unit["delay"]):
             s = streams[condition]
             gate = data["gate"] if condition == "ORACLE_D_GATED" else None
             add(condition, g_db, False, gains, compose(data["direct"], [s[:, 0], s[:, 1]], gains, False, gate))
@@ -299,7 +306,7 @@ def main(args: argparse.Namespace) -> None:
     if "nets" in args.blocks:
         u, e = net_units(plan, args.limit_cases)
         units += u; expected |= e
-    n_calls = sum(1 + 4 * 5 + 3 if u["block"] == "separators" else 1 + 4 * 2 + 1 + 5 * len(NETS)
+    n_calls = sum(1 + 4 * len(separator_conditions(u["delay"])) + 3 if u["block"] == "separators" else 1 + 4 * 2 + 1 + 5 * len(NETS)
                   for u in units)
 
     output = args.output.resolve()

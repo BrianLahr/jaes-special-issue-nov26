@@ -19,6 +19,7 @@ Nada é separado ou inferido de novo. Os streams salvos são só recompostos. O 
 - **G ∈ {6; 10; 14,5; 20} dB**, mais "só reforço" (sem o caminho direto) em G = 20 dB.
 - **Separadores:** os 27 lotes congelados do 011 (lote 0 = 3 díades originais; lotes 1–8 = 24 díades do pool; 162 cenas), cada um em D96, D192 e D768.
   - Condições: UNPROC, ORACLE0, ORACLE_D, ORACLE_D_GATED (gate da timeline do AUXIVA), MASK e AUXIVA.
+  - O ORACLE0 não depende de D, então é escorado uma única vez por cena, na corrida de D96, sem duplicatas.
   - "Só reforço" para ORACLE_D, MASK e AUXIVA, como o λ = ∞ do 011.
 - **Redes (008/010):** NET-RAW (raw008), SMALL-RAW, SMALL-REF, SMALL-RAW-JIT4, SMALL-REF-JIT4 e SMALL-REFMULTI-JIT4, nas 18 cenas re-renderizadas com o alvo deslocado δ = 0°, 4° e 10°.
   - NET usa ŝ_B = 0, como no original. ORACLE_D_A e ORACLE0_A são calculados uma vez por render.
@@ -43,8 +44,9 @@ Na análise, as tabelas por G trazem a média, o IC 95% por bootstrap de díade 
 
 ## Custo
 
-- **Separadores:** 27 corridas × 18 cenas × 24 chamadas = 11 664.
+- **Separadores:** 9 corridas de D96 × 18 × 24 + 18 corridas de D192/D768 × 18 × 20 = 10 368.
 - **Redes:** 3 renders × 18 cenas × 40 chamadas = 2 160.
-- **Total:** 13 824 chamadas de MBSTOI (`--mbstoi fast`, ~2,3 s cada), o que dá ~33 min com 16 workers numa máquina livre.
+- **Total:** 12 528 chamadas de MBSTOI (`--mbstoi fast`, ~2,3 s cada), o que dá ~30 min com 16 workers numa máquina livre.
 - **Contenção:** o `aar_benchmark` fora da fila, com 21 workers, pode dobrar esse tempo.
+- **Sem smoke:** por decisão do Brian (09/12), o job completo é submetido direto. Os controles (i) e (ii) rodam dentro dele e são gratuitos, porque G = 10 dB faz parte da grade.
 - **Teto:** `--max-seconds 7200`, verificado por uma sonda antes do pool.

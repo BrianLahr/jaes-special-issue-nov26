@@ -234,12 +234,16 @@ def _score(item: dict) -> dict:
         q = score(d["a"], d["direct"])
     else:
         stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], item.get("delivery", DELIVERY)), ORACLE0_A=d["a"])[item["condition"]]
-        q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
+        if "G_dB" in item:  # diagnostic-013: attention law at maximum gain G, head on the target
+            g_a = 10.0 ** (item["G_dB"] / 20.0)   # alpha_A = 0 -> a_A = 1; s_hat_B = 0 as before
+            q = score(d["a"], d["direct"] + (g_a - 1.0) * stream)
+        else:
+            q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
     return {k: v for k, v in item.items() if k not in ("run", "inference")} | dict(
         Q=float(q), seconds=perf_counter() - started)
 
 
-def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]:
+def with_benefit(scored: list[dict], run: Path, n_levels: int = len(LAMBDAS)) -> tuple[list[dict], dict, dict]:
     """B = Q - UNPROC per scene. Frozen run: keep its recorded UNPROC (as in diagnostic-008)
     and report the re-score difference as a check. Mismatch re-render: no record, the fresh
     UNPROC is the baseline."""
@@ -252,7 +256,7 @@ def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]
             check[cid] = q - float(frozen)
     rows = [r | dict(UNPROC=unproc[r["case_id"]], B=r["Q"] - unproc[r["case_id"]])
             for r in scored if r["condition"] != "UNPROC"]
-    if len(rows) != len(fresh) * len(CONDITIONS) * len(LAMBDAS):
+    if len(rows) != len(fresh) * len(CONDITIONS) * n_levels:
         raise ValueError("missing UNPROC or condition rows")
     return rows, unproc, check
 
@@ -272,8 +276,14 @@ def score_stage(args) -> None:
     base = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
                  estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"],
                  delivery=int(meta.get("delivery_samples", DELIVERY))) for r in meta["rows"]]
-    items = ([b | dict(condition="UNPROC", **{"lambda": 0.0}) for b in base]
-             + [b | dict(condition=c, **{"lambda": lam}) for b in base for c in CONDITIONS for lam in LAMBDAS])
+    if args.gains_db:
+        levels = [dict(G_dB=float(g)) for g in args.gains_db]
+        unproc = dict(G_dB=0.0)
+    else:
+        levels = [{"lambda": lam} for lam in LAMBDAS]
+        unproc = {"lambda": 0.0}
+    items = ([b | dict(condition="UNPROC", **unproc) for b in base]
+             + [b | dict(condition=c, **lv) for b in base for c in CONDITIONS for lv in levels])
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
@@ -281,7 +291,7 @@ def score_stage(args) -> None:
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker,
                              initargs=(str(args.parent),)) as pool:
         scored = list(pool.map(_score, items))
-    rows, unproc, unproc_check = with_benefit(scored, run)
+    rows, unproc, unproc_check = with_benefit(scored, run, len(levels))
     for row in rows:
         c = cases[row["case_id"]]
         row.update(dyad_index=c["dyad_index"], separation_deg=c["separation_deg"], side=c["side"])
@@ -289,12 +299,13 @@ def score_stage(args) -> None:
         definition=__doc__, inference_manifest_sha256=sha256(inference / "manifest.json"),
         run_kind=meta.get("run_kind"), target_offset_deg=meta.get("target_offset_deg", 0.0),
         unproc=unproc, unproc_rescore_minus_frozen=unproc_check, **mbstoi_select.info(),
-        lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=int(meta.get("delivery_samples", DELIVERY)),
+        lambdas=None if args.gains_db else LAMBDAS, gains_db=args.gains_db, conditions=CONDITIONS, delivery_samples=int(meta.get("delivery_samples", DELIVERY)),
         wall_seconds=perf_counter() - started, rows=rows))
-    for lam in LAMBDAS:
-        b = {c: np.mean([r["B"] for r in rows if r["condition"] == c and r["lambda"] == lam])
+    key = "G_dB" if args.gains_db else "lambda"
+    for lv in levels:
+        b = {c: np.mean([r["B"] for r in rows if r["condition"] == c and r[key] == lv[key]])
              for c in CONDITIONS}
-        print(f"lambda={lam}: " + "  ".join(f"B_{c}={v:+.4f}" for c, v in b.items()), flush=True)
+        print(f"{key}={lv[key]}: " + "  ".join(f"B_{c}={v:+.4f}" for c, v in b.items()), flush=True)
 
 
 if __name__ == "__main__":
@@ -312,6 +323,8 @@ if __name__ == "__main__":
     s.add_argument("--parent", type=Path, required=True)
     s.add_argument("--output", type=Path, required=True)
     s.add_argument("--workers", type=int, default=12)
+    s.add_argument("--gains-db", type=float, nargs="+", default=None,
+                   help="score with the attention law at these maximum gains G (dB) instead of lambda")
     mbstoi_select.add_argument(s)
     options = parser.parse_args()
     (infer if options.stage == "infer" else score_stage)(options)

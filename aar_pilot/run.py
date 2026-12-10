@@ -24,6 +24,7 @@ import soundfile as sf
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from aar_pilot import final_test, mbstoi_select
 from aar_pilot.evaluation import contrasts, delayed, diagnostic_identity, reinforce
 from aar_pilot.separator import (CALIBRATION_SECONDS, CONFIG, RECHECK_CONFIRM, KINDS, MARGIN_DB, Separation,
                                  infer_scene, make_config, sampled_hrir_templates,
@@ -73,11 +74,12 @@ def verify_parent(parent: Path) -> None:
     sys.path.insert(0, str(parent / "src"))
 
 
-def select_validation_dyads(scenes: list[dict], allowed_speakers: set[str], available) -> list[dict]:
+def select_validation_dyads(scenes: list[dict], allowed_speakers: set[str], available,
+                            split: str = "validation") -> list[dict]:
     used = set()
     selected = []
     for scene in sorted(scenes, key=lambda row: row["id"]):
-        if scene["split"] != "validation":
+        if scene["split"] != split:
             continue
         a, b = scene["speaker_A"], scene["speaker_B"]
         if a >= b or not {a, b} <= allowed_speakers or used.intersection((a, b)):
@@ -87,7 +89,7 @@ def select_validation_dyads(scenes: list[dict], allowed_speakers: set[str], avai
             used.update((a, b))
         if len(selected) == 3:
             return selected
-    raise ValueError("could not select three available disjoint validation dyads")
+    raise ValueError(f"could not select three available disjoint {split} dyads")
 
 
 def frozen_inputs(args, spatial: dict) -> dict:
@@ -114,7 +116,17 @@ def frozen_inputs(args, spatial: dict) -> dict:
                    for source in ("A", "B"))
 
     pool_info = {}
-    if args.scene_pool is not None:
+    gated = getattr(args, "final_test", None)
+    if gated is not None:
+        # diagnostic-013 final test: the three disjoint test dyads, opened once, behind the unlock.
+        if args.scene_pool is not None:
+            raise ValueError("the final test takes its dyads from the source manifest, not a scene pool")
+        unlock = final_test.read_unlock(gated)
+        if set(summary["splits"]["test"]) != set(final_test.TEST_SPEAKERS):
+            raise ValueError("unexpected test speakers in the source manifest")
+        selected = select_validation_dyads(source["scenes"], set(summary["splits"]["test"]), available, "test")
+        pool_info = dict(final_test=unlock)
+    elif args.scene_pool is not None:
         # diagnostic-011: one frozen batch of three disjoint dyads from the scene pool.
         if args.scene_pool_sha256 is None or checksum(args.scene_pool) != args.scene_pool_sha256:
             raise ValueError("scene pool hash missing or changed")
@@ -134,7 +146,8 @@ def frozen_inputs(args, spatial: dict) -> dict:
                          batch=args.batch, batch_pool=batch[0]["pool"])
     else:
         selected = select_validation_dyads(source["scenes"], set(summary["splits"]["validation"]), available)
-    run_split = "validation" if all(s["split"] == "validation" for s in selected) else "extra"
+    run_split = ("test" if gated is not None else
+                 "validation" if all(s["split"] == "validation" for s in selected) else "extra")
     exposures = read(ROOT / "provenance" / "rtx-20261203" / "plan.json")
     cases = []
     for dyad_index, scene in enumerate(selected, 1):
@@ -160,10 +173,12 @@ def frozen_inputs(args, spatial: dict) -> dict:
                 dataset="EARS regular read speech, KEMAR ears, anechoic static, 1.7 m, 0 deg elevation",
                 seconds=6.0, dry_source_rms=0.02, source_manifest_sha256=SOURCE_HASH,
                 geometry_protocol_sha256=PROTOCOL_HASH, geometry_table_sha256=checksum(geometry_csv),
-                sofa_sha256=SOFA_HASH, mbstoi_gridcoarseness=1,
+                sofa_sha256=SOFA_HASH, mbstoi_gridcoarseness=1, **mbstoi_select.info(),
                 environment={key: version(key) for key in ("numpy", "scipy", "soundfile", "h5py", "pyclarity")},
                 python=sys.version,
-                pilot_selection=("scene pool batch (diagnostic-011)" if pool_info else
+                pilot_selection=("final test: lexical test IDs; A<B; greedy disjoint, available"
+                                 if gated is not None else
+                                 "scene pool batch (diagnostic-011)" if pool_info else
                                  "lexical validation IDs; A<B; greedy disjoint, available"),
                 prior_exposed_scene_ids=[s["id"] for s in selected if s["id"] in exposures["scene_ids"]],
                 previous_notebook_speaker_overlap=sorted(
@@ -177,8 +192,17 @@ def score(reference: np.ndarray, waveform: np.ndarray) -> float:
 
     if waveform.shape != reference.shape or not np.isfinite(waveform).all():
         raise ValueError("MBSTOI inputs must share the full finite binaural scoring interval")
-    value = mbstoi_score(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
-                         SOFA_RATE, 1)
+    from aar_pilot import mbstoi_select
+
+    impl = mbstoi_select.current()
+    if impl in ("fast", "numba"):
+        from aar_pilot.fast_mbstoi import mbstoi_fast
+
+        value = mbstoi_fast(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
+                            SOFA_RATE, 1, engine="numba" if impl == "numba" else "numpy")
+    else:
+        value = mbstoi_score(reference[:, 0], reference[:, 1], waveform[:, 0], waveform[:, 1],
+                             SOFA_RATE, 1)
     if not np.isfinite(value):
         raise ValueError("nonfinite MBSTOI")
     return value
@@ -257,7 +281,7 @@ def secondary(estimate, a, b, mixture, identity_available_samples: int, guard_st
 def run_case(args, frozen: dict, case: dict, hrirs: dict, spatial: dict, legacy: bool) -> dict:
     then = perf_counter()
     scene = case["scene"]
-    if scene["split"] not in ALLOWED_SPLITS:
+    if scene["split"] not in final_test.allowed_splits(ALLOWED_SPLITS, frozen):
         raise ValueError("test or unknown split blocked before opening audio")
     out = args.output / "scenes" / case["case_id"]
     out.mkdir(parents=True, exist_ok=False)
@@ -450,10 +474,12 @@ def cli(args) -> None:
         if frozen.get("template_offset_deg", 0.0) != args.template_offset_deg:
             raise ValueError("--template-offset-deg differs from the frozen manifest")
     cases = frozen["cases"]
-    if (frozen["split"] not in ALLOWED_SPLITS or len(cases) != 18 or
-            any(row["scene"]["split"] not in ALLOWED_SPLITS for row in cases)
+    final_test.check_manifest(frozen, getattr(args, "final_test", None))
+    allowed = final_test.allowed_splits(ALLOWED_SPLITS, frozen)
+    if (frozen["split"] not in allowed or len(cases) != 18 or
+            any(row["scene"]["split"] not in allowed for row in cases)
             or (frozen["split"] == "validation" and any(row["scene"]["split"] != "validation" for row in cases))):
-        raise ValueError("expected an exact 18-case validation or extra manifest")
+        raise ValueError("expected an exact 18-case validation, extra or gated test manifest")
     if args.stage == "freeze":
         block = []  # manifest only: the grid job is submitted with its hash
     else:
@@ -491,6 +517,8 @@ if __name__ == "__main__":
     parser.add_argument("--scene-pool", type=Path, help="diagnostic-011 scene pool (scene_pool.py)")
     parser.add_argument("--scene-pool-sha256")
     parser.add_argument("--batch", type=int, help="batch of the scene pool (three dyads)")
+    parser.add_argument("--final-test", type=Path,
+                        help="diagnostic-013 final-test unlock (aar_pilot/final_test.py); opens p102-p107 once")
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--manifest-sha256")
     parser.add_argument("--dyads", choices=(1, 2, 3), type=int, default=3)
@@ -508,7 +536,9 @@ if __name__ == "__main__":
     parser.add_argument("--template-offset-deg", type=float, default=0.0,
                         help="diagnostic-009: template of A taken this many degrees towards B "
                              "(wrong look direction); 0 reproduces the frozen pilots")
+    mbstoi_select.add_argument(parser)
     options = parser.parse_args()
+    mbstoi_select.select(options.mbstoi)
     worker_flag = "JAES_AAR_PILOT_TIMED_SUBPROCESS"
     if os.environ.get(worker_flag) == "1":
         cli(options)

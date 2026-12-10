@@ -42,6 +42,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from aar_pilot import final_test, mbstoi_select  # noqa: E402
 from aar_pilot.evaluation import delayed  # noqa: E402
 from aar_pilot.measure_leakage import measure  # noqa: E402
 
@@ -108,21 +109,24 @@ def load_model(checkpoint: Path, device):
 
     package = torch.load(checkpoint, map_location=device, weights_only=False)
     config = package["config"]
-    if config["delivery_samples"] != DELIVERY:
-        raise ValueError("checkpoint delivery delay differs from the declared 96 samples")
+    from aar_pilot.tasnet import delivery_samples
+    win, stride = int(config.get("win", 64)), int(config.get("stride", 32))
+    if config["delivery_samples"] != delivery_samples(win, stride):
+        raise ValueError("checkpoint delivery delay differs from its encoder window/hop")
     variant = config["variant"]
     size = config.get("size") or (SMOKE if config["smoke"] else VARIANTS[variant]["size"])
     reference = None
     if VARIANTS[variant]["reference"]:  # placeholder of the right shape; the HRIRs come from the checkpoint
-        reference = torch.zeros(2, int(config["reference_taps"]))
-    model = build_model(variant, size, reference)
+        dirs = config.get("reference_directions_deg") or [0.0]
+        shape = (2,) if variant != "small-refmulti" else (len(dirs), 2)
+        reference = torch.zeros(*shape, int(config["reference_taps"]))
+    model = build_model(variant, size, reference, win=win, stride=stride)
     model.load_state_dict(package["model"])  # strict: includes the saved reference HRIRs
     return model.to(device).eval(), package
 
 
 def infer(args) -> None:
     import torch
-    from aar_pilot.tasnet import STRIDE
 
     run = args.run.resolve()
     manifest = read_json(run / "manifest.json")
@@ -134,10 +138,14 @@ def infer(args) -> None:
             raise ValueError("--manifest-sha256 is required for the frozen validation run")
     elif run_digest != args.manifest_sha256:
         raise ValueError("unexpected frozen manifest")
-    if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
-        raise ValueError("expected the frozen 18-case validation grid")
+    final_test.check_manifest(manifest, getattr(args, "final_test", None))
+    if manifest["split"] not in ("validation", "test") or len(manifest["cases"]) != 18:
+        raise ValueError("expected the frozen 18-case validation grid (or the gated final test)")
+    if manifest["split"] == "test" and args.checkpoint.resolve().parent.name not in manifest["final_test"]["nets"]:
+        raise ValueError("this network is not named in the final-test unlock")
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     model, package = load_model(args.checkpoint, device)
+    STRIDE, DELIVERY = model.stride, model.delivery  # 32/96 (64/32 encoder) or 8/24 (16/8)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     rows = []
@@ -174,7 +182,7 @@ def infer(args) -> None:
         checkpoint=str(args.checkpoint.resolve()), checkpoint_sha256=sha256(args.checkpoint),
         checkpoint_epoch=package.get("epoch"), checkpoint_val_loss=package.get("val_loss"),
         config=package["config"], run=str(run), run_manifest_sha256=run_digest,
-        run_kind=manifest.get("kind", "frozen validation"), target_offset_deg=manifest.get("target_offset_deg", 0.0),
+        run_kind=manifest.get("kind", "frozen validation"), split=manifest["split"], target_offset_deg=manifest.get("target_offset_deg", 0.0),
         delivery_samples=DELIVERY, device=str(device), causality_check=causal, rows=rows))
     lags = sorted({r["lag_samples"] for r in rows})
     print(f"inference complete; measured lags {lags} (declared {DELIVERY}); causality {causal['ok']}",
@@ -228,13 +236,17 @@ def _score(item: dict) -> dict:
     if item["condition"] == "UNPROC":
         q = score(d["a"], d["direct"])
     else:
-        stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], DELIVERY), ORACLE0_A=d["a"])[item["condition"]]
-        q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
+        stream = dict(NET=d["est"], ORACLE_D_A=delayed(d["a"], item.get("delivery", DELIVERY)), ORACLE0_A=d["a"])[item["condition"]]
+        if "G_dB" in item:  # diagnostic-013: attention law at maximum gain G, head on the target
+            g_a = 10.0 ** (item["G_dB"] / 20.0)   # alpha_A = 0 -> a_A = 1; s_hat_B = 0 as before
+            q = score(d["a"], d["direct"] + (g_a - 1.0) * stream)
+        else:
+            q = score(d["a"], compose(d["direct"], stream, d["gains"], item["lambda"]))
     return {k: v for k, v in item.items() if k not in ("run", "inference")} | dict(
         Q=float(q), seconds=perf_counter() - started)
 
 
-def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]:
+def with_benefit(scored: list[dict], run: Path, n_levels: int = len(LAMBDAS)) -> tuple[list[dict], dict, dict]:
     """B = Q - UNPROC per scene. Frozen run: keep its recorded UNPROC (as in diagnostic-008)
     and report the re-score difference as a check. Mismatch re-render: no record, the fresh
     UNPROC is the baseline."""
@@ -247,7 +259,7 @@ def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]
             check[cid] = q - float(frozen)
     rows = [r | dict(UNPROC=unproc[r["case_id"]], B=r["Q"] - unproc[r["case_id"]])
             for r in scored if r["condition"] != "UNPROC"]
-    if len(rows) != len(fresh) * len(CONDITIONS) * len(LAMBDAS):
+    if len(rows) != len(fresh) * len(CONDITIONS) * n_levels:
         raise ValueError("missing UNPROC or condition rows")
     return rows, unproc, check
 
@@ -255,17 +267,28 @@ def with_benefit(scored: list[dict], run: Path) -> tuple[list[dict], dict, dict]
 def score_stage(args) -> None:
     from aar_pilot.run import verify_parent
 
+    mbstoi_select.select(getattr(args, "mbstoi", "reference"))
+
     verify_parent(args.parent)
     inference = args.inference.resolve()
     meta = read_json(inference / "manifest.json")
     run = Path(meta["run"])
     if sha256(run / "manifest.json") != meta["run_manifest_sha256"]:
         raise ValueError("frozen run changed since inference")
-    cases = {c["case_id"]: c for c in read_json(run / "manifest.json")["cases"]}
+    run_manifest = read_json(run / "manifest.json")
+    final_test.check_manifest(run_manifest, getattr(args, "final_test", None))
+    cases = {c["case_id"]: c for c in run_manifest["cases"]}
     base = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
-                 estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"]) for r in meta["rows"]]
-    items = ([b | dict(condition="UNPROC", **{"lambda": 0.0}) for b in base]
-             + [b | dict(condition=c, **{"lambda": lam}) for b in base for c in CONDITIONS for lam in LAMBDAS])
+                 estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"],
+                 delivery=int(meta.get("delivery_samples", DELIVERY))) for r in meta["rows"]]
+    if args.gains_db:
+        levels = [dict(G_dB=float(g)) for g in args.gains_db]
+        unproc = dict(G_dB=0.0)
+    else:
+        levels = [{"lambda": lam} for lam in LAMBDAS]
+        unproc = {"lambda": 0.0}
+    items = ([b | dict(condition="UNPROC", **unproc) for b in base]
+             + [b | dict(condition=c, **lv) for b in base for c in CONDITIONS for lv in levels])
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
@@ -273,20 +296,21 @@ def score_stage(args) -> None:
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker,
                              initargs=(str(args.parent),)) as pool:
         scored = list(pool.map(_score, items))
-    rows, unproc, unproc_check = with_benefit(scored, run)
+    rows, unproc, unproc_check = with_benefit(scored, run, len(levels))
     for row in rows:
         c = cases[row["case_id"]]
         row.update(dyad_index=c["dyad_index"], separation_deg=c["separation_deg"], side=c["side"])
     write_json(out / "scores.json", dict(
         definition=__doc__, inference_manifest_sha256=sha256(inference / "manifest.json"),
         run_kind=meta.get("run_kind"), target_offset_deg=meta.get("target_offset_deg", 0.0),
-        unproc=unproc, unproc_rescore_minus_frozen=unproc_check,
-        lambdas=LAMBDAS, conditions=CONDITIONS, delivery_samples=DELIVERY,
+        unproc=unproc, unproc_rescore_minus_frozen=unproc_check, **mbstoi_select.info(),
+        lambdas=None if args.gains_db else LAMBDAS, gains_db=args.gains_db, conditions=CONDITIONS, delivery_samples=int(meta.get("delivery_samples", DELIVERY)),
         wall_seconds=perf_counter() - started, rows=rows))
-    for lam in LAMBDAS:
-        b = {c: np.mean([r["B"] for r in rows if r["condition"] == c and r["lambda"] == lam])
+    key = "G_dB" if args.gains_db else "lambda"
+    for lv in levels:
+        b = {c: np.mean([r["B"] for r in rows if r["condition"] == c and r[key] == lv[key]])
              for c in CONDITIONS}
-        print(f"lambda={lam}: " + "  ".join(f"B_{c}={v:+.4f}" for c, v in b.items()), flush=True)
+        print(f"{key}={lv[key]}: " + "  ".join(f"B_{c}={v:+.4f}" for c, v in b.items()), flush=True)
 
 
 if __name__ == "__main__":
@@ -299,10 +323,15 @@ if __name__ == "__main__":
                    help="required for the frozen run; omitted only for a diagnostic-010 mismatch render")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cpu", action="store_true")
+    p.add_argument("--final-test", type=Path, help="final-test unlock the frozen test run was made with")
     s = sub.add_parser("score")
     s.add_argument("--inference", type=Path, required=True)
     s.add_argument("--parent", type=Path, required=True)
     s.add_argument("--output", type=Path, required=True)
     s.add_argument("--workers", type=int, default=12)
+    s.add_argument("--final-test", type=Path, help="final-test unlock the frozen test run was made with")
+    s.add_argument("--gains-db", type=float, nargs="+", default=None,
+                   help="score with the attention law at these maximum gains G (dB) instead of lambda")
+    mbstoi_select.add_argument(s)
     options = parser.parse_args()
     (infer if options.stage == "infer" else score_stage)(options)

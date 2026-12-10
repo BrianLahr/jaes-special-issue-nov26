@@ -1,108 +1,54 @@
-\documentclass{aes2e}
-\usepackage{amsmath,amssymb}
-\usepackage{booktabs}
+\documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
-\usepackage{xcolor}
-
-% WORKING DRAFT. Author order, affiliations, contributions, corresponding author,
-% the bibliographic record, results, and disclosure require joint approval.
-\jyear{2026}
-\jmonth{November}
-\jvol{0}
-\jnum{0}
-
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,siunitx,hyperref}
+\graphicspath{{figures/}}
+\title{Causal Binaural Speech Separation for Head-Tracked Augmented Auditory Reality: Quality, Spatial Fidelity, and Latency}
+\author{Brian Lahr \and Jo\~ao Victor Colombari Carlet}
+\date{Working draft --- not submitted}
 \begin{document}
-\markboth{CARLET ET AL.}{HEAD-TRACKED BINAURAL SPEECH ENHANCEMENT}
-\title{Head-Tracked Binaural Speech Enhancement for Augmented Auditory Reality: Separation, Spatial Cues, and Latency}
-\authorgroup{
-\author{JO\~AO V. C. CARLET,\textsuperscript{1} \thanks{Correspondence: jvccarlet@usp.br. Author list and order are provisional.}}
-AND \author{BRIAN N. A. R. LAHR,\textsuperscript{1}}
-AND \author{VINICIUS M. PEPINO,\textsuperscript{1}}
-AND \author{BEN-HUR V. BORGES,\textsuperscript{1}}
-\affil{\textsuperscript{1}Department of Electrical and Computer Engineering, University of S\~ao Paulo, S\~ao Carlos, Brazil\\
-\textsuperscript{2}Department of Mechanical Engineering, University of S\~ao Paulo, S\~ao Carlos, Brazil}
-}
-
-\abstract{Head orientation can control the reinforcement of individual speakers in augmented auditory reality (AAR), but the resulting binaural signal depends on source separation, spatial accuracy, and the delay between the acoustic and processed paths. We develop a system-level evaluation framework that couples head-guided object gains to causal binaural source estimates and retains the direct acoustic path in the output model. The starting point is a published five-experiment benchmark of orientation telemetry, measured acoustic responses, and synthetic source-estimation impairments. We specify a paired comparison of causal separation methods on two-speaker binaural mixtures and a subsequent evaluation of their spatial cues, processing deadlines, and reinforcement under uncompensated delay. The earlier benchmark found that orientation-control delay was comparatively tolerable in its tested geometry, whereas source leakage and source-estimate delay limited enhancement. The proposed extension will test whether these trends hold for actual separator outputs and whether separation improvements survive direct-path superposition. Claims about auditory benefit await reproducible system-level and, where applicable, listener evaluation.}
 \maketitle
-
-\section{INTRODUCTION}
-
-começa naquele papo ah pq hearing loss n sei oq WHO, etc. Sensorineural, speech enhancement 
-
-\textcolor{red}{Eu quero começar trazendo o background de realidade auditiva aumentada, conceitos de EMA e validade ecologica e terminar falando do quão importante é a proxy de atenção do sujeito para a assitencia auditiva moderna e como um framework baseado na separação e remixagem usando a proxy de atenção deve ser importante citando o mehra.}
-
-\textcolor{red}{Vou usar o conhecimento da revisão na literatura para concluir que uma implementação end-to-end dessa arquitetura não foi e provavelmente não pode ainda ser proposta, mas com a literatura ainda é dificil acessar o quão perto ou longe estamos disso.}
-
-\textcolor{red}{Vou falar que a gente estudou recentemente algo nesse sentido e vou expor quais foram as limitações do nosso estudo, e dizer que dessa vez a gente quer ir alem e fazer o que quer q seja que a gente deve fazer aqui.}
-
-In an AAR hearing-assistance scene, a listener's head orientation can indicate which conversational source should receive additional gain. The resulting signal is heard together with the existing acoustic scene. Consequently, accurate isolated speech estimates alone do not establish useful enhancement: a separated object can leak competing speech, lose interaural structure, or reach the listener late relative to the sound that travels directly through the environment.
-
-Our SOBRAC 2026 paper~\cite{carlet2026sobrac} characterized a head-guided AAR benchmark with five experiments: inertial orientation and Bluetooth Low Energy (BLE) telemetry, measured two-channel acoustic reconstruction, attention width, control delay, and synthetic separation errors. It used ideal source images perturbed by prescribed leakage and delay. The open question is how \emph{real causal separators} behave within the binaural listening chain, including their intrinsic processing delay and spatial distortion. This manuscript develops that extension; conference measurements are retained as a baseline and explicitly attributed to the earlier publication.
-
-The testable hypothesis is that a method's improvement in isolated-source signal-to-distortion ratio does not fully predict its useful AAR gain when the estimated object is superposed with a direct acoustic path. We compare conventional blind separation, a causal learned separator, and a spatial-mask control on matched scenes. The main outcomes are separation quality, output spatial cues, and target selection after the AAR renderer; latency and deadline misses are measured on a specified implementation. This is a research framework and experimental manuscript in progress, not a claim of deployed hearing-aid or clinical performance.
-
-\section{LISTENING AND CONTROL MODEL}
-Let $s_j[n]$ be the anechoic signal of speaker $j\in\{A,B\}$, sampled at $f_s$ samples/s, and let $h_{j,e}[n]$ denote the source-to-ear impulse response at ear $e\in\{L,R\}$. For a fixed geometry, the source image $x_{j,e}=h_{j,e}*s_j$ and the acoustic mixture is $d_e[n]=\sum_j x_{j,e}[n]$. These signals belong to the finite-duration sampled-energy space $\ell^2$. If a scene or head orientation changes, the response is time varying; the fixed-response convolution is then only a static-scene approximation.
-
-For calibrated head direction $\theta_h$ and source bearing $\theta_j$, define the wrapped angular difference $\alpha_j=\operatorname{wrap}_{[-\pi,\pi)}(\theta_j-\theta_h)$. The previous Gaussian controller~\cite{carlet2026sobrac} gives a dimensionless attention weight and a linear-amplitude gain
+\begin{abstract}
+% TODO: Write only after experiment protocol, primary outcome, and results are frozen.
+This manuscript is a working outline. No experimental claim is made in this draft.
+\end{abstract}
+\section{Introduction}
+% TODO: Explain AAR and relation to the prior SOBRAC study; verify publication metadata.
+% TODO: State the precise contribution beyond a demonstration of separation.
+\section{System model and hypotheses}
+Let $e\in\{L,R\}$ denote the ear, $d_e[n]$ the direct acoustic signal,
+$\hat{s}_{j,e}[n]$ the estimated binaural image of source $j\in\{A,B\}$,
+$g_j(\theta_j)$ the orientation-dependent linear gain, and $D_j$ the
+end-to-end processing delay in samples. The listener signal is modeled as
 \begin{equation}
- a_j=\exp\!\left(-\frac{\alpha_j^2}{2\sigma^2}\right),\qquad
- g_j=10^{B_{\max}a_j/20},
- \label{eq:gain}
+ y_e[n]=d_e[n]+\sum_{j\in\{A,B\}}g_j(\theta_j)\hat{s}_{j,e}[n-D_j].
 \end{equation}
-where $\sigma$ and $\alpha_j$ use the same angular unit and $B_{\max}$ is the peak boost in dB. At alignment $a_j=1$; far from a source $g_j\rightarrow1$. For object image estimate $\hat x_{j,e}$ and effective source-dependent audio delay $D_j$ samples, the additive AAR model is
-\begin{equation}
- y_e[n]=d_e[n]+\sum_j\bigl(g_j[n]-1\bigr)\hat x_{j,e}[n-D_j].
- \label{eq:output}
-\end{equation}
-The delayed term is expressed at the ear's acoustic time origin. Any playback transfer function and clock offset must be identified before physical interpretation. If $D_j=0$ and $\hat x_{j,e}=x_{j,e}$, then $y_e=\sum_j g_jx_{j,e}$. If $g_j=1$, there is no injected reinforcement; neither case presupposes suppression of the direct sound. Applying the same \emph{scalar} coefficient to a source's two estimated ear images preserves their relative level only when those images already preserve the appropriate spatial relationship.
-
-For one sinusoidal source at frequency $f$ with accurate estimation but delay $\tau=D/f_s$, the direct-plus-reinforcement transfer factor is $1+(g-1)e^{-i2\pi f\tau}$. Its squared magnitude is $1+(g-1)^2+2(g-1)\cos(2\pi f\tau)$: the delay can create comb filtering even with a perfect separator. A time shift applied in offline metric computation cannot remove this acoustic interaction from the actual listener path. The IMU/BLE message controls $g_j$; the earlier BLE rate is not an interaural audio bit rate.
-
-\section{EXPERIMENTAL MATERIAL AND METHODS}
-\subsection{Published baseline and acquisition}
-The conference benchmark used a rotating acoustic rig, the Tiresias orientation sensor, two microphones, two loudspeakers, and 100 LibriSpeech speech pairs~\cite{carlet2026sobrac}. Its acoustic acquisition comprised 37 angles with two repetitions and two loudspeaker directions (148 measured two-channel responses). The angular samples supply a reproducible static-scene test bed, rather than evidence of free head motion or a closed-loop wearable hearing aid. The cited paper contains the acquisition and existing five-experiment results; this extension must provide new analyses and explicitly distinguish reused plots and data.
-
-\subsection{Causal separation on controlled binaural scenes}
-EARS supplies anechoic utterances from distinct speakers~\cite{richter2024ears}. Planned pilot scenes form $x_{j,e}=h_{j,e}*s_j$ with a specified KEMAR head-related impulse response (HRIR) for each source direction, followed by linear superposition. This is a virtual binaural mixture; EARS does not contain these binaural mixtures, and KEMAR HRIRs are distinct from the measured rotating-rig responses. A final protocol must record SOFA provenance, resampling, azimuth convention, sample rate, level calibration, input SIR, seed, utterance IDs, and speaker-disjoint train/validation/test partitions. The preselected test speakers and excerpts must be excluded from all training and tuning.
-
-Compare a mixture/no-reinforcement control, causal spatial time-frequency masking, a block-online independent vector analysis (AuxIVA) implementation, and a causal convolutional neural separator on the \emph{same} test scenes. For each method, disclose input channels, whether source angles/HRIRs or clean references are used, adaptation and buffering, state reset, permutation assignment, and whether outputs are native binaural images or monophonic estimates spatialized afterward. Per-scene source identity must be resolved without using test targets at inference. A method that reconstructs an ear image by copying or re-rendering a monophonic signal must not be described as having preserved the original interaural cues.
-
-An independent CEC2 replay benchmark can serve as a complementary reverberant/realistic-scene stress test, with its own oracle-free calibration and 2/6-channel conditions. CEC2 and EARS/KEMAR have different target definitions and scene distributions; their scores must not be pooled. Beamformers with more sensors are relevant only in that distinct channel configuration. The principal two-ear, two-speaker comparison is fixed before any such extension.
-
-\subsection{Causality and implementation timing}
-For each processing block report the window length $N$, hop $H$, window and overlap-add normalization, transform center policy, model receptive field, adaptation state, FIFO depth, and the earliest sample time at which an output can be rendered. If $H/f_s$ is the callback period, report runtime quantiles and overrun fraction, together with consecutive misses and buffer underflows under continuous operation. Processing time per block alone is not end-to-end audio latency. Measure capture-to-playback delay with loopback on the stated hardware, including conversion, driver buffers, scheduling, STFT lookahead, compute, and playback; retain the measured delay in Eq.~\eqref{eq:output}. This protocol is proposed and has not yet validated wearable or battery-powered operation.
-
-\section{EVALUATION PLAN}
-\subsection{Paired outcomes}
-Compute per-scene, per-ear source separation and target preservation against the \emph{same} ear-specific reference, reporting both SI-SDR improvement and interpretable leakage/target-gain measures. Avoid aggregating nearly silent target intervals into unstable SI-SDR estimates. Evaluate ITD, ILD, IPD and interaural cross-correlation on defined energy-active regions with a common alignment policy. A spatial metric against a clean target must distinguish the object's spatial image from the full AAR output, which includes a deliberately audible interfering source.
-
-The system-level comparison retains direct only, added object only, direct-plus-object with true uncompensated delay, and an ideal aligned source-image oracle. Sweep attention width, azimuth, input SIR, estimated-source leakage, actual separator delay, head-control staleness, and unmatched HRIRs as distinct factors. If objective intelligibility metrics are used, identify the clean reference, binaural hearing-loss assumptions, and whether the metric applies to the particular output. Report cluster-aware paired confidence intervals at the scene or speaker level; ears and adjacent blocks from the same scene are not independent experimental units. Listening studies require an approved protocol before participant data collection.
-
-\subsection{Reproducibility and decision rule}
-Freeze the primary outcome and comparisons before the main batch. Retain scene IDs, speaker partitions, input and output gains, failed cases, code/checkpoint hashes, platform, run seeds, and machine-readable result tables. Analyze method-by-geometry and method-by-delay interactions, rather than asserting that one separator dominates based on a few pilot scenes. A successful extension should show, with uncertainty intervals and matched controls, which separation improvements remain after the AAR renderer and which fail because of spatial error or direct-path delay.
-
-\section{AVAILABLE EVIDENCE AND OPEN RESULTS}
-\subsection{Previously published conference results}
-The SOBRAC benchmark~\cite{carlet2026sobrac} measured a yaw drift of 2.44--3.23 degrees/min and a post-hoc corrected residual RMSE of 0.47 degrees; BLE notifications averaged 40.7 Hz. Cross-repetition acoustic reconstruction yielded a prediction SDR of 23.23 dB and a correlation of 0.997. For two sources at $\pm30$ degrees, $\sigma=30$ degrees gave a mean target-to-interferer-ratio improvement of 5.47 dB in the tested conditions. Delaying the \emph{control} path by up to 80 ms caused at most 1.35 dB of TIR loss in that study. Prescribed source leakage reduced selectivity, and tested source-estimate delays of at least 20 ms crossed the study's chosen STOI-loss criterion. The yaw correction was post-hoc; these findings do not validate online heading correction or establish universal timing limits.
-
-\subsection{Exploratory observations requiring independent reproduction}
-Four EARS/KEMAR pilot scenes have been reported with a median AuxIVA $\Delta$SI-SDR of about 20.44 dB and a preliminary neural comparator near 8.22 dB. Those figures derive from a small exploratory set and do not yet have archived output tables, frozen data partitions, matched end-to-end gain accounting, and uncertainty intervals. They are \emph{not} the result of the present journal comparison. Short runtime measurements similarly do not demonstrate sustained real-time operation, and a neural checkpoint trained on a fixed geometry has not established generalization to moving heads, rooms or unseen HRIRs. The results tables and figures for the planned matched comparison remain to be generated.
-
-\section{DISCUSSION}
-The conference baseline separates two timing mechanisms: slowly updated head-control gains and delay in the sound added to the direct scene. Treating these as one latency number obscures the direct-path interference in Eq.~\eqref{eq:output}. Similarly, an isolated SI-SDR gain can coexist with poor spatial fidelity or source-identity errors. The main scientific contribution of the journal study must therefore be a reproducible interaction analysis under actual separator outputs and measured timing, rather than merely adding another separation algorithm to the earlier benchmark.
-
-Static KEMAR convolutions test controlled spatial separation but omit head-motion dynamics and reverberant mismatch. Rotating-rig measurements support a separate, repeatable geometry study, while CEC2 probes another data distribution. Whether the learned separator beats AuxIVA, which method best preserves spatial cues, and which improves intelligibility after direct-path summation remain open empirical questions. No result presently supports a claim of interaural bandwidth/energy savings or listener benefit in a clinical hearing aid.
-
-\section{CONCLUSION}
-This manuscript defines a testable extension of a published orientation-controlled AAR benchmark: causal separation, binaural spatial fidelity, and end-to-end delay are evaluated jointly at the ear, with the direct acoustic path retained. The previous orientation and synthetic-impairment measurements establish the baseline; the planned matched evaluation of real separator outputs must determine whether source-isolation gains translate to a reliable head-guided auditory scene.
-
-\section*{ACKNOWLEDGMENTS AND DISCLOSURES}
-Funding and individual author contributions will be confirmed against the final project record. OpenAI ChatGPT assisted with substantive preparation of this initial manuscript draft on 30 November 2026; the exact model/version used must be recorded by the authors at submission. All authors must independently verify the prose, mathematics, sources, methods, data provenance and conclusions. No data or figure was generated by this drafting assistance.
-
-\bibliographystyle{aes2e}
+% TODO: Define calibration of direct and headphone paths, gain in dB,
+% time origin, geometry, direct/processed counterfactual conditions.
+\section{Methods}
+\subsection{Datasets and partitioning}
+% TODO: Fix EARS/KEMAR speakers, scenes, HRIR/BRIR IDs, licenses, seed,
+% test independence; describe CEC2 separately.
+\subsection{Causal separation and baselines}
+% TODO: Describe AuxIVA, spatial masks, TCN, and CEC2 DS/MVDR/MWF.
+% State which methods use known geometry and how permutations are assigned.
+\subsection{Head tracking and attention}
+% TODO: Define quaternion frame, yaw mapping, Gaussian gain in dB,
+% sensor freshness, and nonstationary geometry assumptions.
+\subsection{Delay and implementation}
+% TODO: Algorithmic versus capture/driver/acoustic delay, loopback setup,
+% CPU/GPU hardware, p99 and deadline misses over continuous operation.
+\section{Evaluation protocol}
+% TODO: Prespecify scenes, paired estimands, SI-SDR/SIR, spatial cues,
+% intelligibility metric validity, bootstrap cluster, failed scenes.
+\section{Results}
+% TODO: Insert generated figures/tables only after results are verified.
+\section{Discussion and limitations}
+% TODO: OOD head movement, direct-path comb filtering, calibration,
+% energy and interaural link not implemented, residual B ambiguity.
+\section{Conclusion}
+% TODO: Tie claims narrowly to measured conditions.
+\bibliographystyle{plain}
 \bibliography{references}
-% JAES author biographies, dataset identifiers, figure captions, and submission
-% metadata are to be inserted after authors approve the completed study.
 \end{document}

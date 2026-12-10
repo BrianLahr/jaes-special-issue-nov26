@@ -24,6 +24,8 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "provenance" / "rtx-20261203"))
+sys.path.insert(0, str(ROOT))
+from aar_pilot import final_test  # noqa: E402
 
 FS = 44100
 DISTANCE_M = 1.7
@@ -60,8 +62,9 @@ def render(args) -> None:
     if sha256(run / "manifest.json") != args.manifest_sha256:
         raise ValueError("unexpected frozen manifest")
     frozen = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
-    if frozen["split"] != "validation" or len(frozen["cases"]) != 18:
-        raise ValueError("expected the frozen 18-case validation grid")
+    final_test.check_manifest(frozen, getattr(args, "final_test", None))
+    if frozen["split"] not in ("validation", "test") or len(frozen["cases"]) != 18:
+        raise ValueError("expected the frozen 18-case validation grid (or the gated final test)")
     if sha256(args.sofa) != frozen["sofa_sha256"]:
         raise ValueError("SOFA differs from the frozen run")
     hrirs, _ = horizontal_hrirs(args.sofa, DISTANCE_M)
@@ -106,7 +109,9 @@ def render(args) -> None:
         print(f"{cid}: target {az_a:+.0f} deg, interferer {az_b:+.0f} deg, "
               f"err A {err_a:.1e} B {err_b:.1e}", flush=True)
     (out / "manifest.json").write_text(json.dumps(dict(
-        kind="diagnostic-010 mismatch", split="validation", target_offset_deg=args.offset,
+        kind="diagnostic-010 mismatch", split=frozen["split"],
+        **({"final_test": frozen["final_test"]} if frozen["split"] == "test" else {}),
+        target_offset_deg=args.offset,
         created_utc=datetime.now(timezone.utc).isoformat(), frozen_run=str(run),
         frozen_manifest_sha256=args.manifest_sha256, sofa_sha256=frozen["sofa_sha256"],
         seconds=frozen["seconds"], reproduction_checks=checks, cases=cases), indent=1), encoding="utf-8")
@@ -121,4 +126,5 @@ if __name__ == "__main__":
     p.add_argument("--sofa", type=Path, required=True)
     p.add_argument("--offset", type=float, required=True, help="degrees towards the interferer")
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--final-test", type=Path, help="final-test unlock the frozen test run was made with")
     render(p.parse_args())

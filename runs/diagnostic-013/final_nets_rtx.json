@@ -1,0 +1,64 @@
+{
+ "output": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-013",
+ "epochs": 60,
+ "gains_db": [
+  20.0,
+  10.0
+ ],
+ "torch_python": "D:/brian/Python/.venv/Scripts/python.exe",
+ "mbstoi_python": "D:/brian/Python/jaes/mbstoi-venv/Scripts/python.exe",
+ "parent": "D:/brian/Python/jaes/tiresias_aar_benchmark",
+ "loader_workers": 8,
+ "score_workers": 12,
+ "stagger_s": 60,
+ "data_args": [
+  "--ears",
+  "F:/EARS",
+  "--sofa",
+  "F:/MMHR-HRIR/KEMAR_s.sofa",
+  "--scenes-manifest",
+  "D:/brian/Python/jaes/runs/ears-scenes-v2/scenes.json",
+  "--validation-run-manifest",
+  "D:/brian/Python/jaes/brian-causal-aar-validation/validation-lowlat-64/manifest.json"
+ ],
+ "evaluation_runs": [
+  {
+   "name": "d00",
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-010/render-d00"
+  },
+  {
+   "name": "d04",
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-010/render-d04"
+  },
+  {
+   "name": "d10",
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-010/render-d10"
+  },
+  {
+   "name": "lote1",
+   "run": "D:/brian/Python/jaes/brian-causal-aar-validation/diagnostic-011/b1-n64",
+   "manifest_sha256": "9f5ee6df473fd83f6a469e637d96fe79f37297e6b40729ac761a5b27f9470891"
+  }
+ ],
+ "nets": [
+  {
+   "name": "SMALL-REF-L16",
+   "variant": "small-ref",
+   "win": 16,
+   "stride": 8
+  },
+  {
+   "name": "SMALL-RAW-L16",
+   "variant": "small-raw",
+   "win": 16,
+   "stride": 8
+  },
+  {
+   "name": "SMALL-REF-JIT4-L16",
+   "variant": "small-ref",
+   "win": 16,
+   "stride": 8,
+   "jitter_deg": 4.0
+  }
+ ]
+}

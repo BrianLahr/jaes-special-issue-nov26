@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import fftconvolve, resample_poly
+from scipy.signal import oaconvolve, resample_poly
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "provenance" / "rtx-20261203"))
@@ -66,7 +66,7 @@ class SceneSampler:
     """Deterministic given (seed, index): the same index always yields the same scene."""
 
     def __init__(self, ears: Path, speakers: list[str], hrirs: dict, seed: int,
-                 segment_s: float = SEGMENT_S):
+                 segment_s: float = SEGMENT_S, target_jitter_deg: float = 0.0, cache: Path | None = None):
         self.files = speech_files(ears, speakers)
         self.by_speaker = {}
         for path in self.files:
@@ -79,7 +79,18 @@ class SceneSampler:
         if abs(self.target_az) > 1e-9:
             raise ValueError("no measured HRIR at 0 deg")
         self.interferer_az = sorted(a for a in hrirs if abs(a) > EXCLUDE_DEG)
+        # Optional look-direction error (diagnostic-010 amendment): the target is rendered at a
+        # measured azimuth drawn uniformly from |az| <= target_jitter_deg, while the model keeps
+        # assuming 0 deg. The draw uses its own generator, so every other scene property
+        # (speakers, excerpts, SIR, interferer azimuth) is identical with and without jitter.
+        if not 0.0 <= target_jitter_deg < EXCLUDE_DEG:
+            raise ValueError("target jitter must lie in [0, EXCLUDE_DEG)")
+        self.target_choices = sorted(a for a in hrirs if abs(a) <= target_jitter_deg + 1e-9)
         self.seed = seed
+        # diagnostic-013: optional .npy copies of the 48 kHz EARS files (identical samples, no WAV
+        # decoding; memory-mapped). Resampling still runs on the same excerpt, so scenes are unchanged.
+        self.cache = None if cache is None else Path(cache)
+        self.ears_root = Path(ears)
         self.n = int(round(segment_s * FS)) // 32 * 32
         self.frames_in = int(np.ceil((self.n + 64) * SPEECH_RATE / FS))
         self.info = {}
@@ -87,11 +98,15 @@ class SceneSampler:
     def _excerpt(self, rng, speaker: str) -> np.ndarray:
         for _ in range(8):
             path = self.by_speaker[speaker][rng.integers(len(self.by_speaker[speaker]))]
-            frames = self.info.setdefault(path, sf.info(path).frames)
+            cached = self._cached(path)
+            frames = self.info.setdefault(path, len(cached) if cached is not None else sf.info(path).frames)
             if frames <= self.frames_in:
                 continue
             start = int(rng.integers(frames - self.frames_in))
-            audio, rate = sf.read(path, start=start, frames=self.frames_in, dtype="float64")
+            if cached is not None:
+                audio, rate = np.asarray(cached[start:start + self.frames_in], dtype=np.float64), SPEECH_RATE
+            else:
+                audio, rate = sf.read(path, start=start, frames=self.frames_in, dtype="float64")
             if rate != SPEECH_RATE or audio.ndim != 1:
                 raise ValueError(f"unexpected EARS file {path}")
             audio = resample_poly(audio, 147, 160)[:self.n]
@@ -99,6 +114,12 @@ class SceneSampler:
             if rms > 1e-4:
                 return audio / rms * DRY_RMS
         raise ValueError(f"no active excerpt for {speaker}")
+
+    def _cached(self, path: Path):
+        if self.cache is None:
+            return None
+        npy = self.cache / path.relative_to(self.ears_root).with_suffix(".npy")
+        return np.load(npy, mmap_mode="r") if npy.exists() else None
 
     def scene(self, index: int) -> tuple[np.ndarray, np.ndarray, dict]:
         rng = np.random.default_rng([self.seed, index])
@@ -108,9 +129,16 @@ class SceneSampler:
         sir = float(rng.uniform(*SIR_DB))
         az = float(self.interferer_az[rng.integers(len(self.interferer_az))])
         b = b * 10 ** (-sir / 20)
-        image_a = np.stack([fftconvolve(a, h)[:self.n] for h in self.hrirs[self.target_az]])
-        image_b = np.stack([fftconvolve(b, h)[:self.n] for h in self.hrirs[az]])
-        meta = dict(target=self.speakers[sa], interferer=self.speakers[sb], azimuth_deg=az, sir_db=sir)
+        target_az = self.target_az
+        if len(self.target_choices) > 1:
+            jitter_rng = np.random.default_rng([self.seed, index, 1])
+            target_az = float(self.target_choices[jitter_rng.integers(len(self.target_choices))])
+        # overlap-add FFT convolution (diagnostic-013): same result as fftconvolve to ~1e-16
+        # relative, cheaper for 307-tap HRIRs on 4 s signals
+        image_a = np.stack([oaconvolve(a, h)[:self.n] for h in self.hrirs[target_az]])
+        image_b = np.stack([oaconvolve(b, h)[:self.n] for h in self.hrirs[az]])
+        meta = dict(target=self.speakers[sa], interferer=self.speakers[sb], azimuth_deg=az, sir_db=sir,
+                    target_azimuth_deg=target_az)
         return (image_a + image_b).astype(np.float32), image_a.astype(np.float32), meta
 
 

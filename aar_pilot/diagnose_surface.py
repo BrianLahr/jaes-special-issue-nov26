@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from aar_pilot.diagnose_lambda_real import compose, write_json, _jsonable  # noqa: E402
+from aar_pilot import mbstoi_select  # noqa: E402
 from aar_pilot.diagnostics import levels, shift  # noqa: E402
 
 INF = math.inf
@@ -187,6 +188,8 @@ def _score_item(item: dict, case: dict) -> dict:
 def main(args: argparse.Namespace) -> None:
     from aar_pilot.run import PARENT_SHA, checksum, read, revision, verify_parent
 
+    mbstoi_select.select(getattr(args, "mbstoi", "reference"))
+
     verify_parent(args.parent)
     run = args.run.resolve()
     manifest_hash = checksum(run / "manifest.json")
@@ -219,7 +222,7 @@ def main(args: argparse.Namespace) -> None:
         kind=f"oracle_tolerance_{args.block}", created_utc=started_utc.isoformat(),
         run=str(run), run_manifest_sha256=manifest_hash, run_revision=manifest["revision"],
         parent_sha=PARENT_SHA, code_revision=revision(ROOT), pyclarity_version=version("pyclarity"),
-        mbstoi_sha256=checksum(Path(mbstoi_impl.__file__)),
+        mbstoi_sha256=checksum(Path(mbstoi_impl.__file__)), **mbstoi_select.info(),
         grid={k: [("inf" if v == INF else v) for v in vals] for k, vals in BLOCKS[args.block].items()},
         gain_law="parent gaussian_attention_gain(azimuth, yaw, sigma_deg, maximum_gain_db)",
         leakage="s_hat_A = D(x_A + kappa x_B), s_hat_B = D(x_B + kappa x_A), kappa = 10^(-L/20)",
@@ -274,4 +277,5 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=0, help="score only the first N items (dry run)")
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--max-seconds", type=int, required=True)
+    mbstoi_select.add_argument(parser)
     main(parser.parse_args())

@@ -1,0 +1,7 @@
+{
+ "net": "SMALL-RAW",
+ "host": "telecom16novo",
+ "epochs": 60,
+ "wall_s_this_call": 451.60370659828186,
+ "commit": "a1fe8b272b4d2a80b052d49b21ac2ad85695cd95"
+}

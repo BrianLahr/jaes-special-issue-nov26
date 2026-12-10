@@ -18,6 +18,20 @@ A RTX-B tem uma fila de GPU (GpuQueue) que roda **um job por vez**, como a RTX-A
    ```
    O SSH abre no `cmd`. Para trocar de disco, use `cd /d D:\...`, ou digite `powershell` primeiro.
 
+## Avisos no Telegram (grupo)
+
+O bot só **envia** avisos (início, fim e falha), para um único chat. Para várias pessoas receberem, o chat é um grupo.
+
+1. Crie um grupo com as pessoas e o bot.
+2. No grupo, mande `/start@<usuario_do_bot>`.
+3. Na RTX-B, em `D:\brian\Python\GpuQueue`:
+   - rode `Rename-Item data\telegram.json telegram.json.privado`;
+   - rode `gpuqueue.py chat-ids`: o id do grupo é **negativo**, com `tipo=group` ou `supergroup`;
+   - rode `gpuqueue.py configure-telegram`, com o mesmo token e o id do grupo;
+   - rode `gpuqueue.py test-telegram`.
+
+Ninguém submete jobs pelo Telegram: a submissão é sempre pelo SSH.
+
 ## 2. Pôr o código na RTX-B
 
 Cada pessoa usa a própria pasta. Por exemplo, `D:\joao\<projeto>` (crie com `mkdir D:\joao`).
@@ -72,7 +86,9 @@ ssh Alunos@telecom16novo.tail815eb9.ts.net "cd /d D:\brian\Python\GpuQueue && .v
 | fila e estado dos jobs | `.venv\Scripts\python.exe gpuqueue.py status` |
 | log de um job | `powershell -Command "Get-Content data\logs\job-00000N.log -Tail 30 -Wait"` |
 | uso da GPU | `nvidia-smi` |
-| todos os subcomandos (cancelar, reconhecer interrupção, etc.) | `.venv\Scripts\python.exe gpuqueue.py --help` |
+| detalhes de um job | `.venv\Scripts\python.exe gpuqueue.py show <id>` |
+| cancelar um job ainda na fila (um job já rodando não se cancela por aqui) | `.venv\Scripts\python.exe gpuqueue.py cancel <id>` |
+| todos os subcomandos | `.venv\Scripts\python.exe gpuqueue.py --help` |
 
 ### Regras
 

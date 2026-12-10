@@ -13,12 +13,14 @@ param(
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
 $Init = Join-Path $Repo "runs\diagnostic-013\laptop\init"
+$Log = Join-Path (Split-Path -Parent $Out) "diagnostic-013-rtxb.log"
 foreach ($net in $Nets) {
     $a = @((Join-Path $Repo "tools\train_and_push.py"), "--net", $net, "--branch", "exp/diagnostic-013-rtxb",
            "--output", (Join-Path $Out $net), "--ears", $Ears, "--sofa", $Sofa)
     if (Test-Path (Join-Path $Init "$net\last.pt")) { $a += @("--init-from", (Join-Path $Init $net)) }
-    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] === $net ==="
+    $msg = "[$(Get-Date -Format 'HH:mm:ss')] === $net ==="; Write-Host $msg; Add-Content $Log $msg
     & $Py @a
+    Add-Content $Log "[$(Get-Date -Format 'HH:mm:ss')] $net exit=$LASTEXITCODE"
     if ($LASTEXITCODE -ne 0) { throw "$net falhou (rode o script de novo para retomar)" }
 }
 Write-Host "[$(Get-Date -Format 'HH:mm:ss')] todas prontas e enviadas. Avise o Claude."

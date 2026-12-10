@@ -66,7 +66,13 @@ def main():
         if a.grad_checkpoint:
             cmd += ["--grad-checkpoint"]
         print(" ".join(cmd), flush=True)
-        subprocess.run(cmd, check=True)
+        # The trainer and its DataLoader workers write to a file, never to the caller's pipe:
+        # behind a PowerShell pipe (`*>&1 | Tee-Object`) the Windows worker spawn deadlocks.
+        out = a.output / "train.out"
+        print(f"training output -> {out}", flush=True)
+        with out.open("ab") as f:
+            subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT,
+                           env={**os.environ, "PYTHONUNBUFFERED": "1"})
     state = json.loads(summary.read_text())["state"]
     if state["epoch"] != epochs:
         raise SystemExit(f"{a.net} stopped at epoch {state['epoch']}, expected {epochs}")
@@ -84,12 +90,14 @@ def main():
     git("add", "-f", "--", *[str(dest / n) for n in KEEP if (dest / n).exists()])
     git("commit", "-m", f"diagnostic-013: {a.net} trained to {epochs} epochs on {socket.gethostname()}")
     for attempt in range(4):
-        r = subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{a.branch}"], cwd=REPO)
+        r = subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{a.branch}"], cwd=REPO,
+                           env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"})
         if r.returncode == 0:
             print(f"pushed {a.net} to {a.branch}", flush=True)
             return
         time.sleep(30 * 2 ** attempt)
-    raise SystemExit("git push failed: weights are committed locally, push by hand")
+    # Do not stop the remaining nets: the commit stays local and the next successful push carries it.
+    print(f"WARNING: git push of {a.net} failed; weights are committed locally", flush=True)
 
 
 if __name__ == "__main__":

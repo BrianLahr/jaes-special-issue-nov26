@@ -29,6 +29,8 @@ Se um dia precisar refazer:
 - copie `gpuqueue.py`, `README.md`, `examples\` e `tests\` de `F:\Brian\Documentos\Mestrado\nova-maquina-ref\GpuQueue\`, sem a pasta `data\`;
 - rode `deploy\setup_rtx_b.ps1 -Py C:\Users\Alunos\python-3.11.9\tools\python.exe -Ears D:\brian\EARS -Sofa D:\brian\MMHR-HRIR\KEMAR_s.sofa`, sem `-NoQueue`.
 
+**Atenção:** o SSH da RTX-B abre no `cmd`, onde `cd D:\...` não troca de unidade. Por isso use `cd /d` (ou digite `powershell` antes).
+
 ## Passo 3. Registrar o worker (precisa de Administrador; só pelo AnyDesk)
 
 Via SSH isso não funciona: é o erro de "estação Windows interativa" que vimos antes.
@@ -44,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File "D:\brian\Python\jaes\brian-causal-aar-
    - A tarefa roda como Alunos, porque é lá que estão os venvs e o login do GitHub.
    - A senha fica só no Agendador.
    - Com a senha guardada, o job também consegue usar o login do GitHub (Gerenciador de Credenciais), coisa que o processo aberto por SSH não conseguia. Isso pode fazer o push dos pesos funcionar a partir da fila, mas ainda não foi testado. Até testar, os treinos vão com `--no-push`, e os pesos voltam por SSH, como hoje.
-4. A saída esperada:
+4. A saída esperada (com `Ready` e sem a linha do processo, o worker não subiu: veja `Get-ScheduledTaskInfo GpuQueueWorker_certo | Format-List LastTaskResult`):
    - `GpuQueueWorker_certo  Running`;
    - uma linha de processo com `gpuqueue.py" worker`.
 
@@ -67,7 +69,7 @@ Se o estado ficar `Ready` com resultado `0x8007052F` ou "falha de logon":
 3. Na RTX-B, como `alunos`, num PowerShell normal (SSH ou AnyDesk):
 
 ```powershell
-cd D:\brian\Python\GpuQueue
+cd /d D:\brian\Python\GpuQueue
 .\.venv\Scripts\python.exe gpuqueue.py chat-ids
 ```
 
@@ -89,7 +91,7 @@ Stop-ScheduledTask GpuQueueWorker_certo; Start-ScheduledTask GpuQueueWorker_cert
 ## Passo 5. Smoke pela fila (~2 min, via SSH)
 
 ```powershell
-cd D:\brian\Python\GpuQueue
+cd /d D:\brian\Python\GpuQueue
 $W = "D:\brian\Python\jaes\brian-causal-aar-validation\repo"
 .\.venv\Scripts\python.exe gpuqueue.py submit --name smoke-cuda --python D:\brian\Python\.venv\Scripts\python.exe --cwd $W "$W\tools\smoke_cuda.py"
 .\.venv\Scripts\python.exe gpuqueue.py status
@@ -108,7 +110,7 @@ As duas filas são independentes: cada máquina tem o seu banco, o seu worker e 
 Submeter um treino. Ele retoma sozinho do `last.pt`; os pesos voltam por SSH, por causa do `--no-push`:
 
 ```powershell
-cd D:\brian\Python\GpuQueue
+cd /d D:\brian\Python\GpuQueue
 $W = "D:\brian\Python\jaes\brian-causal-aar-validation\repo"
 .\.venv\Scripts\python.exe gpuqueue.py submit --name <nome> --python D:\brian\Python\.venv\Scripts\python.exe --cwd $W "$W\tools\train_and_push.py" --net <REDE> --branch exp/diagnostic-013-rtxb --no-push --output "D:\brian\Python\jaes\brian-causal-aar-validation\diagnostic-013\<REDE>" --ears D:\brian\EARS --sofa D:\brian\MMHR-HRIR\KEMAR_s.sofa
 ```

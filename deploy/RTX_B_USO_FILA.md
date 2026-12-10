@@ -18,19 +18,17 @@ A RTX-B tem uma fila de GPU (GpuQueue) que roda **um job por vez**, como a RTX-A
    ```
    O SSH abre no `cmd`. Para trocar de disco, use `cd /d D:\...`, ou digite `powershell` primeiro.
 
-## Avisos no Telegram (grupo)
+## Avisos no Telegram (cada pessoa no privado)
 
-O bot só **envia** avisos (início, fim e falha), para um único chat. Para várias pessoas receberem, o chat é um grupo.
+O bot só **envia** avisos (início, fim e falha) e manda cada um para todos os chats cadastrados. Para incluir alguém:
 
-1. Crie um grupo com as pessoas e o bot.
-2. No grupo, mande `/start@<usuario_do_bot>`.
-3. Na RTX-B, em `D:\brian\Python\GpuQueue`:
-   - rode `Rename-Item data\telegram.json telegram.json.privado`;
-   - rode `gpuqueue.py chat-ids`: o id do grupo é **negativo**, com `tipo=group` ou `supergroup`;
-   - rode `gpuqueue.py configure-telegram`, com o mesmo token e o id do grupo;
-   - rode `gpuqueue.py test-telegram`.
+1. A pessoa abre o bot no Telegram e manda `/start`.
+2. Na RTX-B, em `D:\brian\Python\GpuQueue`:
+   - `gpuqueue.py chat-ids` mostra o id dela, na linha `tipo=private`;
+   - `gpuqueue.py add-chat-id <id>` inclui o id, mantendo o token e os outros chats;
+   - `gpuqueue.py test-telegram` manda a mensagem de teste.
 
-Ninguém submete jobs pelo Telegram: a submissão é sempre pelo SSH.
+Os outros comandos são `list-chat-ids` e `remove-chat-id <id>`. Ninguém submete jobs pelo Telegram.
 
 ## 2. Pôr o código na RTX-B
 

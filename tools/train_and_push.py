@@ -88,7 +88,8 @@ def main():
         if (a.output / name).exists():
             shutil.copy2(a.output / name, dest / name)
     git("add", "-f", "--", *[str(dest / n) for n in KEEP if (dest / n).exists()])
-    git("commit", "-m", f"diagnostic-013: {a.net} trained to {epochs} epochs on {socket.gethostname()}")
+    if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=REPO).returncode != 0:  # rerun: already committed
+        git("commit", "-m", f"diagnostic-013: {a.net} trained to {epochs} epochs on {socket.gethostname()}")
     for attempt in range(4):
         r = subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{a.branch}"], cwd=REPO,
                            env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"})

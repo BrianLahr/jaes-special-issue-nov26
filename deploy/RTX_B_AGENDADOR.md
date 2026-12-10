@@ -31,6 +31,12 @@ Se um dia precisar refazer:
 
 **Atenção:** o SSH da RTX-B abre no `cmd`, onde `cd D:\...` não troca de unidade. Por isso use `cd /d` (ou digite `powershell` antes).
 
+**Resultado em 10/12:** na RTX-B, a política do laboratório não deixa rodar tarefa com senha ("sem estar logado"). A tarefa ficava em `Ready` com resultado 267011 e não deixava nenhum evento. A solução é registrar com `-Interactive`: a tarefa roda na sessão do `alunos`, que fica sempre logada, dispara no logon e usa `pythonw`, que não abre janela. Depois de um reboot, alguém precisa fazer logon no `alunos`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File <repo>\deploy\registrar_worker.ps1 -RunAs alunos -Interactive
+```
+
 ## Passo 3. Registrar o worker (precisa de Administrador; só pelo AnyDesk)
 
 Via SSH isso não funciona: é o erro de "estação Windows interativa" que vimos antes.

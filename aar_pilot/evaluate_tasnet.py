@@ -42,7 +42,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aar_pilot import mbstoi_select  # noqa: E402
+from aar_pilot import final_test, mbstoi_select  # noqa: E402
 from aar_pilot.evaluation import delayed  # noqa: E402
 from aar_pilot.measure_leakage import measure  # noqa: E402
 
@@ -138,8 +138,11 @@ def infer(args) -> None:
             raise ValueError("--manifest-sha256 is required for the frozen validation run")
     elif run_digest != args.manifest_sha256:
         raise ValueError("unexpected frozen manifest")
-    if manifest["split"] != "validation" or len(manifest["cases"]) != 18:
-        raise ValueError("expected the frozen 18-case validation grid")
+    final_test.check_manifest(manifest, getattr(args, "final_test", None))
+    if manifest["split"] not in ("validation", "test") or len(manifest["cases"]) != 18:
+        raise ValueError("expected the frozen 18-case validation grid (or the gated final test)")
+    if manifest["split"] == "test" and args.checkpoint.resolve().parent.name not in manifest["final_test"]["nets"]:
+        raise ValueError("this network is not named in the final-test unlock")
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     model, package = load_model(args.checkpoint, device)
     STRIDE, DELIVERY = model.stride, model.delivery  # 32/96 (64/32 encoder) or 8/24 (16/8)
@@ -179,7 +182,7 @@ def infer(args) -> None:
         checkpoint=str(args.checkpoint.resolve()), checkpoint_sha256=sha256(args.checkpoint),
         checkpoint_epoch=package.get("epoch"), checkpoint_val_loss=package.get("val_loss"),
         config=package["config"], run=str(run), run_manifest_sha256=run_digest,
-        run_kind=manifest.get("kind", "frozen validation"), target_offset_deg=manifest.get("target_offset_deg", 0.0),
+        run_kind=manifest.get("kind", "frozen validation"), split=manifest["split"], target_offset_deg=manifest.get("target_offset_deg", 0.0),
         delivery_samples=DELIVERY, device=str(device), causality_check=causal, rows=rows))
     lags = sorted({r["lag_samples"] for r in rows})
     print(f"inference complete; measured lags {lags} (declared {DELIVERY}); causality {causal['ok']}",
@@ -272,7 +275,9 @@ def score_stage(args) -> None:
     run = Path(meta["run"])
     if sha256(run / "manifest.json") != meta["run_manifest_sha256"]:
         raise ValueError("frozen run changed since inference")
-    cases = {c["case_id"]: c for c in read_json(run / "manifest.json")["cases"]}
+    run_manifest = read_json(run / "manifest.json")
+    final_test.check_manifest(run_manifest, getattr(args, "final_test", None))
+    cases = {c["case_id"]: c for c in run_manifest["cases"]}
     base = [dict(run=str(run), inference=str(inference), case_id=r["case_id"],
                  estimate_sha256=r["estimate_sha256"], gains=cases[r["case_id"]]["gains"],
                  delivery=int(meta.get("delivery_samples", DELIVERY))) for r in meta["rows"]]
@@ -318,11 +323,13 @@ if __name__ == "__main__":
                    help="required for the frozen run; omitted only for a diagnostic-010 mismatch render")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cpu", action="store_true")
+    p.add_argument("--final-test", type=Path, help="final-test unlock the frozen test run was made with")
     s = sub.add_parser("score")
     s.add_argument("--inference", type=Path, required=True)
     s.add_argument("--parent", type=Path, required=True)
     s.add_argument("--output", type=Path, required=True)
     s.add_argument("--workers", type=int, default=12)
+    s.add_argument("--final-test", type=Path, help="final-test unlock the frozen test run was made with")
     s.add_argument("--gains-db", type=float, nargs="+", default=None,
                    help="score with the attention law at these maximum gains G (dB) instead of lambda")
     mbstoi_select.add_argument(s)

@@ -1,0 +1,14 @@
+{
+  "kind": "jaes final test unlock (diagnostic-013)",
+  "analysis_commit": "13d69a9a3edaaa780c4b19492ac83d8820fe8e76",
+  "nets": [
+    "NET-RAW",
+    "SMALL-RAW",
+    "SMALL-RAW-JIT4",
+    "SMALL-RAW-L16",
+    "SMALL-REF-L16",
+    "SMALL-REF-JIT4-L16"
+  ],
+  "decided_by": "Brian",
+  "date": "2026-12-11"
+}
